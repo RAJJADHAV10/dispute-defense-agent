@@ -5,24 +5,47 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ClaimEvidenceMappingItem } from './claimEvidenceMappingItem';
 import type { DisputeAnalysisModelContentConfidence } from './disputeAnalysisModelContentConfidence';
+import type { DisputeAnalysisModelContentConfidenceLevel } from './disputeAnalysisModelContentConfidenceLevel';
 import type { DisputeAnalysisModelContentRecommendation } from './disputeAnalysisModelContentRecommendation';
+import type { EvidenceReferenceItem } from './evidenceReferenceItem';
+import type { WorthFightingAssessment } from './worthFightingAssessment';
 
 export interface DisputeAnalysisModelContent {
-  /**
-     * @maxItems 8
-     * @items.maxLength 240
-     */
-  missingOrWeakEvidence: string[];
-  /**
-     * @maxItems 8
-     * @items.maxLength 240
-     */
-  recommendedEvidenceChecklist: string[];
+  /** @maxLength 3000 */
+  disputeSummary?: string;
+  /** @items.maxLength 500 */
+  verifiedFacts?: string[];
+  /** @items.maxLength 500 */
+  supportingEvidence?: string[];
+  /** @items.maxLength 500 */
+  contradictoryEvidence?: string[];
+  /** @items.maxLength 500 */
+  missingEvidence?: string[];
+  /** @items.maxLength 500 */
+  unverifiedClaims?: string[];
+  evidenceReferences?: EvidenceReferenceItem[];
   recommendation: DisputeAnalysisModelContentRecommendation;
+  /** @maxLength 4000 */
+  recommendationReasoning?: string;
+  confidenceLevel?: DisputeAnalysisModelContentConfidenceLevel;
   /** @maxLength 2000 */
-  explanation: string;
-  confidence: DisputeAnalysisModelContentConfidence;
-  /** @maxLength 1000 */
   confidenceExplanation: string;
+  /** @maxLength 4000 */
+  missingEvidenceImpact: string;
+  /** @maxLength 10000 */
+  draftResponse: string;
+  sellerReviewRequired: boolean;
+  sourceAttribution?: string;
+  evidenceCompletenessScore?: number;
+  /** @items.maxLength 500 */
+  missingOrWeakEvidence?: string[];
+  /** @items.maxLength 500 */
+  recommendedEvidenceChecklist?: string[];
+  /** @maxLength 4000 */
+  explanation?: string;
+  confidence?: DisputeAnalysisModelContentConfidence;
+  claimEvidenceMapping: ClaimEvidenceMappingItem[];
+  worthFighting?: WorthFightingAssessment;
 }

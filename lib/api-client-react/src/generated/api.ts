@@ -25,13 +25,25 @@ import type {
   Dispute,
   DisputeAnalysis,
   DisputeAnalysisError,
+  DisputeSubmissionError,
+  DisputeSubmissionRequest,
+  DisputeSubmissionResponse,
+  EvidenceDeleteResponse,
+  EvidenceError,
+  EvidenceItem,
+  EvidenceListResponse,
+  EvidenceUploadRequest,
+  GetDashboardSummaryParams,
+  GetDisputeSubmission200,
+  GetDisputesParams,
   HealthStatus,
   PayPalDisputesResult,
-  PayPalStatus
+  PayPalStatus,
+  StructuredEvidenceRequest
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
-import type { ErrorType } from '../custom-fetch';
+import type { ErrorType , BodyType } from '../custom-fetch';
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -213,21 +225,28 @@ export function useApiHealthCheck<TData = Awaited<ReturnType<typeof apiHealthChe
 
 
 
-export const getGetDisputesUrl = () => {
+export const getGetDisputesUrl = (params?: GetDisputesParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/disputes`
+  return stringifiedParams.length > 0 ? `/api/disputes?${stringifiedParams}` : `/api/disputes`
 }
 
 /**
- * Returns the clearly simulated in-memory dispute cases
- * @summary List demo disputes
+ * Returns PayPal Sandbox disputes and/or simulated in-memory dispute cases with filtering and sorting
+ * @summary List disputes
  */
-export const getDisputes = async ( options?: Parameters<typeof customFetch>[1]): Promise<Dispute[]> => {
+export const getDisputes = async (params?: GetDisputesParams, options?: Parameters<typeof customFetch>[1]): Promise<Dispute[]> => {
 
-  return customFetch<Dispute[]>(getGetDisputesUrl(),
+  return customFetch<Dispute[]>(getGetDisputesUrl(params),
   {
     ...options,
     method: 'GET'
@@ -240,23 +259,23 @@ export const getDisputes = async ( options?: Parameters<typeof customFetch>[1]):
 
 
 
-export const getGetDisputesQueryKey = () => {
+export const getGetDisputesQueryKey = (params?: GetDisputesParams,) => {
     return [
-    `/api/disputes`
+    `/api/disputes`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getGetDisputesQueryOptions = <TData = Awaited<ReturnType<typeof getDisputes>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDisputes>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getGetDisputesQueryOptions = <TData = Awaited<ReturnType<typeof getDisputes>>, TError = ErrorType<unknown>>(params?: GetDisputesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDisputes>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetDisputesQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetDisputesQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDisputes>>> = ({ signal }) => getDisputes({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDisputes>>> = ({ signal }) => getDisputes(params, { signal, ...requestOptions });
 
 
 
@@ -270,15 +289,15 @@ export type GetDisputesQueryError = ErrorType<unknown>
 
 
 /**
- * @summary List demo disputes
+ * @summary List disputes
  */
 
 export function useGetDisputes<TData = Awaited<ReturnType<typeof getDisputes>>, TError = ErrorType<unknown>>(
-  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDisputes>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+ params?: GetDisputesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDisputes>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
-  const queryOptions = getGetDisputesQueryOptions(options)
+  const queryOptions = getGetDisputesQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
@@ -368,6 +387,584 @@ export function useGetDispute<TData = Awaited<ReturnType<typeof getDispute>>, TE
 
 
 
+export const getGetDisputeEvidenceUrl = (id: string,) => {
+
+
+
+
+  return `/api/disputes/${id}/evidence`
+}
+
+/**
+ * Returns supporting evidence files uploaded for a dispute
+ * @summary List evidence for a dispute
+ */
+export const getDisputeEvidence = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<EvidenceListResponse> => {
+
+  return customFetch<EvidenceListResponse>(getGetDisputeEvidenceUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDisputeEvidenceQueryKey = (id: string,) => {
+    return [
+    `/api/disputes/${id}/evidence`
+    ] as const;
+    }
+
+
+export const getGetDisputeEvidenceQueryOptions = <TData = Awaited<ReturnType<typeof getDisputeEvidence>>, TError = ErrorType<EvidenceError>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDisputeEvidence>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDisputeEvidenceQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDisputeEvidence>>> = ({ signal }) => getDisputeEvidence(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDisputeEvidence>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetDisputeEvidenceQueryResult = NonNullable<Awaited<ReturnType<typeof getDisputeEvidence>>>
+export type GetDisputeEvidenceQueryError = ErrorType<EvidenceError>
+
+
+/**
+ * @summary List evidence for a dispute
+ */
+
+export function useGetDisputeEvidence<TData = Awaited<ReturnType<typeof getDisputeEvidence>>, TError = ErrorType<EvidenceError>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDisputeEvidence>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetDisputeEvidenceQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUploadDisputeEvidenceUrl = (id: string,) => {
+
+
+
+
+  return `/api/disputes/${id}/evidence`
+}
+
+/**
+ * Uploads a supporting document or image evidence item for a dispute
+ * @summary Upload supporting evidence for a dispute
+ */
+export const uploadDisputeEvidence = async (id: string,
+    evidenceUploadRequest: EvidenceUploadRequest, options?: Parameters<typeof customFetch>[1]): Promise<EvidenceItem> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<EvidenceItem>(getUploadDisputeEvidenceUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(evidenceUploadRequest)
+  }
+);}
+
+
+
+
+
+export const getUploadDisputeEvidenceMutationKey = () => ['uploadDisputeEvidence'] as const;
+
+export const getUploadDisputeEvidenceMutationOptions = <TError = ErrorType<EvidenceError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadDisputeEvidence>>, TError,UploadDisputeEvidenceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof uploadDisputeEvidence>>, TError,UploadDisputeEvidenceMutationVariables, TContext> => {
+
+const mutationKey = getUploadDisputeEvidenceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof uploadDisputeEvidence>>, UploadDisputeEvidenceMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  uploadDisputeEvidence(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UploadDisputeEvidenceMutationResult = NonNullable<Awaited<ReturnType<typeof uploadDisputeEvidence>>>
+    export type UploadDisputeEvidenceMutationBody = BodyType<EvidenceUploadRequest>
+    export type UploadDisputeEvidenceMutationError = ErrorType<EvidenceError>
+    export type UploadDisputeEvidenceMutationVariables = {id: string;data: BodyType<EvidenceUploadRequest>}
+
+    /**
+ * @summary Upload supporting evidence for a dispute
+ */
+export const useUploadDisputeEvidence = <TError = ErrorType<EvidenceError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadDisputeEvidence>>, TError,UploadDisputeEvidenceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof uploadDisputeEvidence>>,
+        TError,
+        UploadDisputeEvidenceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUploadDisputeEvidenceMutationOptions(options));
+    }
+
+export const getDeleteDisputeEvidenceUrl = (id: string,
+    evidenceId: string,) => {
+
+
+
+
+  return `/api/disputes/${id}/evidence/${evidenceId}`
+}
+
+/**
+ * Deletes an uploaded evidence item associated with a dispute
+ * @summary Delete evidence item
+ */
+export const deleteDisputeEvidence = async (id: string,
+    evidenceId: string, options?: Parameters<typeof customFetch>[1]): Promise<EvidenceDeleteResponse> => {
+
+  return customFetch<EvidenceDeleteResponse>(getDeleteDisputeEvidenceUrl(id,evidenceId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteDisputeEvidenceMutationKey = () => ['deleteDisputeEvidence'] as const;
+
+export const getDeleteDisputeEvidenceMutationOptions = <TError = ErrorType<EvidenceError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDisputeEvidence>>, TError,DeleteDisputeEvidenceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteDisputeEvidence>>, TError,DeleteDisputeEvidenceMutationVariables, TContext> => {
+
+const mutationKey = getDeleteDisputeEvidenceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteDisputeEvidence>>, DeleteDisputeEvidenceMutationVariables> = (props) => {
+          const {id,evidenceId} = props ?? {};
+
+          return  deleteDisputeEvidence(id,evidenceId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteDisputeEvidenceMutationResult = NonNullable<Awaited<ReturnType<typeof deleteDisputeEvidence>>>
+
+    export type DeleteDisputeEvidenceMutationError = ErrorType<EvidenceError>
+    export type DeleteDisputeEvidenceMutationVariables = {id: string;evidenceId: string}
+
+    /**
+ * @summary Delete evidence item
+ */
+export const useDeleteDisputeEvidence = <TError = ErrorType<EvidenceError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDisputeEvidence>>, TError,DeleteDisputeEvidenceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteDisputeEvidence>>,
+        TError,
+        DeleteDisputeEvidenceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteDisputeEvidenceMutationOptions(options));
+    }
+
+export const getAddStructuredEvidenceUrl = (id: string,) => {
+
+
+
+
+  return `/api/disputes/${id}/evidence/structured`
+}
+
+/**
+ * Adds seller-entered or verified shipping, order, or customer message evidence
+ * @summary Add structured order, tracking, or communication evidence
+ */
+export const addStructuredEvidence = async (id: string,
+    structuredEvidenceRequest: StructuredEvidenceRequest, options?: Parameters<typeof customFetch>[1]): Promise<EvidenceItem> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<EvidenceItem>(getAddStructuredEvidenceUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(structuredEvidenceRequest)
+  }
+);}
+
+
+
+
+
+export const getAddStructuredEvidenceMutationKey = () => ['addStructuredEvidence'] as const;
+
+export const getAddStructuredEvidenceMutationOptions = <TError = ErrorType<EvidenceError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addStructuredEvidence>>, TError,AddStructuredEvidenceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addStructuredEvidence>>, TError,AddStructuredEvidenceMutationVariables, TContext> => {
+
+const mutationKey = getAddStructuredEvidenceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addStructuredEvidence>>, AddStructuredEvidenceMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  addStructuredEvidence(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddStructuredEvidenceMutationResult = NonNullable<Awaited<ReturnType<typeof addStructuredEvidence>>>
+    export type AddStructuredEvidenceMutationBody = BodyType<StructuredEvidenceRequest>
+    export type AddStructuredEvidenceMutationError = ErrorType<EvidenceError>
+    export type AddStructuredEvidenceMutationVariables = {id: string;data: BodyType<StructuredEvidenceRequest>}
+
+    /**
+ * @summary Add structured order, tracking, or communication evidence
+ */
+export const useAddStructuredEvidence = <TError = ErrorType<EvidenceError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addStructuredEvidence>>, TError,AddStructuredEvidenceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof addStructuredEvidence>>,
+        TError,
+        AddStructuredEvidenceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAddStructuredEvidenceMutationOptions(options));
+    }
+
+export const getSubmitDisputeDefenseUrl = (id: string,) => {
+
+
+
+
+  return `/api/disputes/${id}/submit-defense`
+}
+
+/**
+ * Submits the seller-reviewed evidence and defense response to PayPal Sandbox Disputes API with mandatory seller confirmation
+ * @summary Submit reviewed defense package to PayPal Sandbox
+ */
+export const submitDisputeDefense = async (id: string,
+    disputeSubmissionRequest: DisputeSubmissionRequest, options?: Parameters<typeof customFetch>[1]): Promise<DisputeSubmissionResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<DisputeSubmissionResponse>(getSubmitDisputeDefenseUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(disputeSubmissionRequest)
+  }
+);}
+
+
+
+
+
+export const getSubmitDisputeDefenseMutationKey = () => ['submitDisputeDefense'] as const;
+
+export const getSubmitDisputeDefenseMutationOptions = <TError = ErrorType<DisputeSubmissionError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitDisputeDefense>>, TError,SubmitDisputeDefenseMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitDisputeDefense>>, TError,SubmitDisputeDefenseMutationVariables, TContext> => {
+
+const mutationKey = getSubmitDisputeDefenseMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitDisputeDefense>>, SubmitDisputeDefenseMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  submitDisputeDefense(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitDisputeDefenseMutationResult = NonNullable<Awaited<ReturnType<typeof submitDisputeDefense>>>
+    export type SubmitDisputeDefenseMutationBody = BodyType<DisputeSubmissionRequest>
+    export type SubmitDisputeDefenseMutationError = ErrorType<DisputeSubmissionError>
+    export type SubmitDisputeDefenseMutationVariables = {id: string;data: BodyType<DisputeSubmissionRequest>}
+
+    /**
+ * @summary Submit reviewed defense package to PayPal Sandbox
+ */
+export const useSubmitDisputeDefense = <TError = ErrorType<DisputeSubmissionError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitDisputeDefense>>, TError,SubmitDisputeDefenseMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof submitDisputeDefense>>,
+        TError,
+        SubmitDisputeDefenseMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSubmitDisputeDefenseMutationOptions(options));
+    }
+
+export const getGetDisputeSubmissionUrl = (id: string,) => {
+
+
+
+
+  return `/api/disputes/${id}/submission`
+}
+
+/**
+ * Returns the record and receipt of seller-approved defense submission if submitted
+ * @summary Get dispute defense submission record
+ */
+export const getDisputeSubmission = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<GetDisputeSubmission200> => {
+
+  return customFetch<GetDisputeSubmission200>(getGetDisputeSubmissionUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDisputeSubmissionQueryKey = (id: string,) => {
+    return [
+    `/api/disputes/${id}/submission`
+    ] as const;
+    }
+
+
+export const getGetDisputeSubmissionQueryOptions = <TData = Awaited<ReturnType<typeof getDisputeSubmission>>, TError = ErrorType<unknown>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDisputeSubmission>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDisputeSubmissionQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDisputeSubmission>>> = ({ signal }) => getDisputeSubmission(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDisputeSubmission>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetDisputeSubmissionQueryResult = NonNullable<Awaited<ReturnType<typeof getDisputeSubmission>>>
+export type GetDisputeSubmissionQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get dispute defense submission record
+ */
+
+export function useGetDisputeSubmission<TData = Awaited<ReturnType<typeof getDisputeSubmission>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDisputeSubmission>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetDisputeSubmissionQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getAnalyzeDisputeUrl = (id: string,) => {
+
+
+
+
+  return `/api/disputes/${id}/analyze`
+}
+
+/**
+ * Returns an AI analysis of a PayPal Sandbox dispute or simulated demo dispute with uploaded evidence; no payment actions are performed
+ * @summary Analyze a dispute (PayPal Sandbox or simulated demo)
+ */
+export const analyzeDispute = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<DisputeAnalysis> => {
+
+  return customFetch<DisputeAnalysis>(getAnalyzeDisputeUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getAnalyzeDisputeMutationKey = () => ['analyzeDispute'] as const;
+
+export const getAnalyzeDisputeMutationOptions = <TError = ErrorType<DisputeAnalysisError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof analyzeDispute>>, TError,AnalyzeDisputeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof analyzeDispute>>, TError,AnalyzeDisputeMutationVariables, TContext> => {
+
+const mutationKey = getAnalyzeDisputeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof analyzeDispute>>, AnalyzeDisputeMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  analyzeDispute(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AnalyzeDisputeMutationResult = NonNullable<Awaited<ReturnType<typeof analyzeDispute>>>
+
+    export type AnalyzeDisputeMutationError = ErrorType<DisputeAnalysisError>
+    export type AnalyzeDisputeMutationVariables = {id: string}
+
+    /**
+ * @summary Analyze a dispute (PayPal Sandbox or simulated demo)
+ */
+export const useAnalyzeDispute = <TError = ErrorType<DisputeAnalysisError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof analyzeDispute>>, TError,AnalyzeDisputeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof analyzeDispute>>,
+        TError,
+        AnalyzeDisputeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAnalyzeDisputeMutationOptions(options));
+    }
+
 export const getAnalyzeDemoDisputeUrl = (id: string,) => {
 
 
@@ -377,7 +974,7 @@ export const getAnalyzeDemoDisputeUrl = (id: string,) => {
 }
 
 /**
- * Returns an informational AI analysis of a server-side simulated case; no payment actions are performed
+ * Returns an informational xAI Grok analysis of a server-side simulated case; no payment actions are performed
  * @summary Analyze a simulated demo dispute
  */
 export const analyzeDemoDispute = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<DisputeAnalysis> => {
@@ -443,20 +1040,28 @@ export const useAnalyzeDemoDispute = <TError = ErrorType<DisputeAnalysisError>,
       return useMutation(getAnalyzeDemoDisputeMutationOptions(options));
     }
 
-export const getGetDashboardSummaryUrl = () => {
+export const getGetDashboardSummaryUrl = (params?: GetDashboardSummaryParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/dashboard`
+  return stringifiedParams.length > 0 ? `/api/dashboard?${stringifiedParams}` : `/api/dashboard`
 }
 
 /**
+ * Returns metrics based on selected source (all, sandbox, or demo)
  * @summary Get dashboard summary
  */
-export const getDashboardSummary = async ( options?: Parameters<typeof customFetch>[1]): Promise<DashboardSummary> => {
+export const getDashboardSummary = async (params?: GetDashboardSummaryParams, options?: Parameters<typeof customFetch>[1]): Promise<DashboardSummary> => {
 
-  return customFetch<DashboardSummary>(getGetDashboardSummaryUrl(),
+  return customFetch<DashboardSummary>(getGetDashboardSummaryUrl(params),
   {
     ...options,
     method: 'GET'
@@ -469,23 +1074,23 @@ export const getDashboardSummary = async ( options?: Parameters<typeof customFet
 
 
 
-export const getGetDashboardSummaryQueryKey = () => {
+export const getGetDashboardSummaryQueryKey = (params?: GetDashboardSummaryParams,) => {
     return [
-    `/api/dashboard`
+    `/api/dashboard`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getGetDashboardSummaryQueryOptions = <TData = Awaited<ReturnType<typeof getDashboardSummary>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDashboardSummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getGetDashboardSummaryQueryOptions = <TData = Awaited<ReturnType<typeof getDashboardSummary>>, TError = ErrorType<unknown>>(params?: GetDashboardSummaryParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDashboardSummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetDashboardSummaryQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetDashboardSummaryQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDashboardSummary>>> = ({ signal }) => getDashboardSummary({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDashboardSummary>>> = ({ signal }) => getDashboardSummary(params, { signal, ...requestOptions });
 
 
 
@@ -503,11 +1108,11 @@ export type GetDashboardSummaryQueryError = ErrorType<unknown>
  */
 
 export function useGetDashboardSummary<TData = Awaited<ReturnType<typeof getDashboardSummary>>, TError = ErrorType<unknown>>(
-  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDashboardSummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+ params?: GetDashboardSummaryParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDashboardSummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
-  const queryOptions = getGetDashboardSummaryQueryOptions(options)
+  const queryOptions = getGetDashboardSummaryQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

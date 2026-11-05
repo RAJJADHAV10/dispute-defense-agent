@@ -27,9 +27,18 @@ export const ApiHealthCheckResponse = zod.object({
 
 
 /**
- * Returns the clearly simulated in-memory dispute cases
- * @summary List demo disputes
+ * Returns PayPal Sandbox disputes and/or simulated in-memory dispute cases with filtering and sorting
+ * @summary List disputes
  */
+export const GetDisputesQueryParams = zod.object({
+  "source": zod.enum(['all', 'sandbox', 'demo']).optional(),
+  "status": zod.enum(['all', 'needs_response', 'under_review', 'resolved']).optional(),
+  "reason": zod.coerce.string().optional(),
+  "search": zod.coerce.string().optional(),
+  "sortBy": zod.enum(['amount', 'responseDeadline', 'openedAt']).optional(),
+  "sortOrder": zod.enum(['asc', 'desc']).optional()
+})
+
 export const GetDisputesResponseItem = zod.object({
   "id": zod.string(),
   "orderId": zod.string(),
@@ -45,7 +54,13 @@ export const GetDisputesResponseItem = zod.object({
   "openedAt": zod.coerce.date(),
   "orderDescription": zod.string(),
   "customerMessage": zod.string(),
-  "evidenceChecklist": zod.array(zod.string())
+  "evidenceChecklist": zod.array(zod.string()),
+  "source": zod.enum(['paypal_sandbox', 'simulated_demo']).optional(),
+  "isSimulated": zod.boolean().optional(),
+  "lifecycleStage": zod.string().nullish(),
+  "channel": zod.string().nullish(),
+  "disputeState": zod.string().nullish(),
+  "buyerTransactionId": zod.string().nullish()
 })
 export const GetDisputesResponse = zod.array(GetDisputesResponseItem)
 
@@ -72,34 +87,243 @@ export const GetDisputeResponse = zod.object({
   "openedAt": zod.coerce.date(),
   "orderDescription": zod.string(),
   "customerMessage": zod.string(),
-  "evidenceChecklist": zod.array(zod.string())
+  "evidenceChecklist": zod.array(zod.string()),
+  "source": zod.enum(['paypal_sandbox', 'simulated_demo']).optional(),
+  "isSimulated": zod.boolean().optional(),
+  "lifecycleStage": zod.string().nullish(),
+  "channel": zod.string().nullish(),
+  "disputeState": zod.string().nullish(),
+  "buyerTransactionId": zod.string().nullish()
 })
 
 
 /**
- * Returns an informational AI analysis of a server-side simulated case; no payment actions are performed
- * @summary Analyze a simulated demo dispute
+ * Returns supporting evidence files uploaded for a dispute
+ * @summary List evidence for a dispute
  */
-export const AnalyzeDemoDisputeParams = zod.object({
+export const GetDisputeEvidenceParams = zod.object({
   "id": zod.coerce.string()
 })
 
-export const analyzeDemoDisputeResponseAnalysisMissingOrWeakEvidenceItemMax = 240;
+export const GetDisputeEvidenceResponse = zod.object({
+  "disputeId": zod.string(),
+  "totalFiles": zod.number().int(),
+  "evidence": zod.array(zod.object({
+  "id": zod.string(),
+  "disputeId": zod.string(),
+  "originalFilename": zod.string(),
+  "sanitizedFilename": zod.string(),
+  "mimeType": zod.string(),
+  "fileSizeBytes": zod.number().int(),
+  "uploadedAt": zod.coerce.date(),
+  "extractedText": zod.string().nullable(),
+  "extractionStatus": zod.enum(['extracted', 'no_text_found', 'image_attachment', 'failed']),
+  "extractionNotes": zod.string().optional(),
+  "evidenceType": zod.enum(['file', 'tracking_info', 'order_details', 'customer_communication']).optional(),
+  "sourceCategory": zod.enum(['seller_upload', 'seller_entered', 'store_record', 'carrier_lookup']).optional(),
+  "verificationStatus": zod.enum(['verified', 'unverified', 'self_reported']).optional(),
+  "carrierName": zod.string().nullish(),
+  "trackingNumber": zod.string().nullish(),
+  "deliveryStatus": zod.string().nullish()
+}))
+})
 
-export const analyzeDemoDisputeResponseAnalysisMissingOrWeakEvidenceMax = 8;
 
-export const analyzeDemoDisputeResponseAnalysisRecommendedEvidenceChecklistItemMax = 240;
+/**
+ * Uploads a supporting document or image evidence item for a dispute
+ * @summary Upload supporting evidence for a dispute
+ */
+export const UploadDisputeEvidenceParams = zod.object({
+  "id": zod.coerce.string()
+})
 
-export const analyzeDemoDisputeResponseAnalysisRecommendedEvidenceChecklistMax = 8;
+export const UploadDisputeEvidenceBody = zod.object({
+  "filename": zod.string(),
+  "content": zod.string().optional(),
+  "contentBase64": zod.string().optional(),
+  "mimeType": zod.string().optional()
+})
 
-export const analyzeDemoDisputeResponseAnalysisExplanationMax = 2000;
+export const UploadDisputeEvidenceResponse = zod.object({
+  "id": zod.string(),
+  "disputeId": zod.string(),
+  "originalFilename": zod.string(),
+  "sanitizedFilename": zod.string(),
+  "mimeType": zod.string(),
+  "fileSizeBytes": zod.number().int(),
+  "uploadedAt": zod.coerce.date(),
+  "extractedText": zod.string().nullable(),
+  "extractionStatus": zod.enum(['extracted', 'no_text_found', 'image_attachment', 'failed']),
+  "extractionNotes": zod.string().optional(),
+  "evidenceType": zod.enum(['file', 'tracking_info', 'order_details', 'customer_communication']).optional(),
+  "sourceCategory": zod.enum(['seller_upload', 'seller_entered', 'store_record', 'carrier_lookup']).optional(),
+  "verificationStatus": zod.enum(['verified', 'unverified', 'self_reported']).optional(),
+  "carrierName": zod.string().nullish(),
+  "trackingNumber": zod.string().nullish(),
+  "deliveryStatus": zod.string().nullish()
+})
 
-export const analyzeDemoDisputeResponseAnalysisConfidenceExplanationMax = 1000;
+
+/**
+ * Deletes an uploaded evidence item associated with a dispute
+ * @summary Delete evidence item
+ */
+export const DeleteDisputeEvidenceParams = zod.object({
+  "id": zod.coerce.string(),
+  "evidenceId": zod.coerce.string()
+})
+
+export const DeleteDisputeEvidenceResponse = zod.object({
+  "success": zod.boolean(),
+  "deletedId": zod.string(),
+  "disputeId": zod.string()
+})
+
+
+/**
+ * Adds seller-entered or verified shipping, order, or customer message evidence
+ * @summary Add structured order, tracking, or communication evidence
+ */
+export const AddStructuredEvidenceParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AddStructuredEvidenceBody = zod.object({
+  "evidenceType": zod.enum(['tracking_info', 'order_details', 'customer_communication']),
+  "title": zod.string(),
+  "details": zod.string(),
+  "carrierName": zod.string().optional(),
+  "trackingNumber": zod.string().optional(),
+  "deliveryStatus": zod.string().optional(),
+  "orderDate": zod.string().optional(),
+  "sourceCategory": zod.enum(['seller_entered', 'store_record', 'carrier_lookup']).optional()
+})
+
+export const AddStructuredEvidenceResponse = zod.object({
+  "id": zod.string(),
+  "disputeId": zod.string(),
+  "originalFilename": zod.string(),
+  "sanitizedFilename": zod.string(),
+  "mimeType": zod.string(),
+  "fileSizeBytes": zod.number().int(),
+  "uploadedAt": zod.coerce.date(),
+  "extractedText": zod.string().nullable(),
+  "extractionStatus": zod.enum(['extracted', 'no_text_found', 'image_attachment', 'failed']),
+  "extractionNotes": zod.string().optional(),
+  "evidenceType": zod.enum(['file', 'tracking_info', 'order_details', 'customer_communication']).optional(),
+  "sourceCategory": zod.enum(['seller_upload', 'seller_entered', 'store_record', 'carrier_lookup']).optional(),
+  "verificationStatus": zod.enum(['verified', 'unverified', 'self_reported']).optional(),
+  "carrierName": zod.string().nullish(),
+  "trackingNumber": zod.string().nullish(),
+  "deliveryStatus": zod.string().nullish()
+})
+
+
+/**
+ * Submits the seller-reviewed evidence and defense response to PayPal Sandbox Disputes API with mandatory seller confirmation
+ * @summary Submit reviewed defense package to PayPal Sandbox
+ */
+export const SubmitDisputeDefenseParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const submitDisputeDefenseBodyResponseNotesMin = 10;
 
 
 
-export const AnalyzeDemoDisputeResponse = zod.object({
-  "source": zod.enum(['simulated_demo']),
+export const SubmitDisputeDefenseBody = zod.object({
+  "responseNotes": zod.string().min(submitDisputeDefenseBodyResponseNotesMin),
+  "sellerConfirmed": zod.boolean(),
+  "evidenceIds": zod.array(zod.string()).optional(),
+  "carrierName": zod.string().optional(),
+  "trackingNumber": zod.string().optional()
+})
+
+export const SubmitDisputeDefenseResponse = zod.object({
+  "id": zod.string(),
+  "disputeId": zod.string(),
+  "status": zod.enum(['submitted', 'pending_review', 'failed', 'demo_recorded']),
+  "channel": zod.string(),
+  "submittedAt": zod.coerce.date(),
+  "responseNotes": zod.string(),
+  "evidenceAttachedCount": zod.number().int(),
+  "trackingNumber": zod.string().nullish(),
+  "carrierName": zod.string().nullish(),
+  "paypalHttpStatus": zod.number().int().nullish(),
+  "paypalResponseDetails": zod.string().nullish(),
+  "sellerConfirmed": zod.boolean()
+})
+
+
+/**
+ * Returns the record and receipt of seller-approved defense submission if submitted
+ * @summary Get dispute defense submission record
+ */
+export const GetDisputeSubmissionParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetDisputeSubmissionResponse = zod.object({
+  "hasSubmission": zod.boolean().optional(),
+  "submission": zod.object({
+  "id": zod.string(),
+  "disputeId": zod.string(),
+  "status": zod.enum(['submitted', 'pending_review', 'failed', 'demo_recorded']),
+  "channel": zod.string(),
+  "submittedAt": zod.coerce.date(),
+  "responseNotes": zod.string(),
+  "evidenceAttachedCount": zod.number().int(),
+  "trackingNumber": zod.string().nullish(),
+  "carrierName": zod.string().nullish(),
+  "paypalHttpStatus": zod.number().int().nullish(),
+  "paypalResponseDetails": zod.string().nullish(),
+  "sellerConfirmed": zod.boolean()
+}).optional()
+}).nullable()
+
+
+/**
+ * Returns an AI analysis of a PayPal Sandbox dispute or simulated demo dispute with uploaded evidence; no payment actions are performed
+ * @summary Analyze a dispute (PayPal Sandbox or simulated demo)
+ */
+export const AnalyzeDisputeParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const analyzeDisputeResponseAnalysisDisputeSummaryMax = 3000;
+
+export const analyzeDisputeResponseAnalysisVerifiedFactsItemMax = 500;
+
+export const analyzeDisputeResponseAnalysisSupportingEvidenceItemMax = 500;
+
+export const analyzeDisputeResponseAnalysisContradictoryEvidenceItemMax = 500;
+
+export const analyzeDisputeResponseAnalysisMissingEvidenceItemMax = 500;
+
+export const analyzeDisputeResponseAnalysisUnverifiedClaimsItemMax = 500;
+
+export const analyzeDisputeResponseAnalysisRecommendationReasoningMax = 4000;
+
+export const analyzeDisputeResponseAnalysisConfidenceExplanationMax = 2000;
+
+export const analyzeDisputeResponseAnalysisMissingEvidenceImpactMax = 4000;
+
+export const analyzeDisputeResponseAnalysisDraftResponseMax = 10000;
+
+export const analyzeDisputeResponseAnalysisMissingOrWeakEvidenceItemMax = 500;
+
+export const analyzeDisputeResponseAnalysisRecommendedEvidenceChecklistItemMax = 500;
+
+export const analyzeDisputeResponseAnalysisExplanationMax = 4000;
+
+export const analyzeDisputeResponseAnalysisClaimEvidenceMappingItemCustomerClaimMax = 500;
+
+export const analyzeDisputeResponseAnalysisClaimEvidenceMappingItemDetailsMax = 1500;
+
+
+
+export const AnalyzeDisputeResponse = zod.object({
+  "source": zod.enum(['simulated_demo', 'paypal_sandbox']),
   "disputeId": zod.string(),
   "disputeReason": zod.string(),
   "disputedAmount": zod.number(),
@@ -107,26 +331,280 @@ export const AnalyzeDemoDisputeResponse = zod.object({
   "evidenceCurrentlyAvailable": zod.array(zod.string()),
   "evidenceAvailabilityNote": zod.string(),
   "analysis": zod.object({
-  "missingOrWeakEvidence": zod.array(zod.string().max(analyzeDemoDisputeResponseAnalysisMissingOrWeakEvidenceItemMax)).max(analyzeDemoDisputeResponseAnalysisMissingOrWeakEvidenceMax),
-  "recommendedEvidenceChecklist": zod.array(zod.string().max(analyzeDemoDisputeResponseAnalysisRecommendedEvidenceChecklistItemMax)).max(analyzeDemoDisputeResponseAnalysisRecommendedEvidenceChecklistMax),
-  "recommendation": zod.enum(['contest', 'refund_for_seller_review', 'gather_more_evidence']),
-  "explanation": zod.string().max(analyzeDemoDisputeResponseAnalysisExplanationMax),
-  "confidence": zod.enum(['low', 'medium', 'high']),
-  "confidenceExplanation": zod.string().max(analyzeDemoDisputeResponseAnalysisConfidenceExplanationMax)
+  "disputeSummary": zod.string().max(analyzeDisputeResponseAnalysisDisputeSummaryMax).optional(),
+  "verifiedFacts": zod.array(zod.string().max(analyzeDisputeResponseAnalysisVerifiedFactsItemMax)).optional(),
+  "supportingEvidence": zod.array(zod.string().max(analyzeDisputeResponseAnalysisSupportingEvidenceItemMax)).optional(),
+  "contradictoryEvidence": zod.array(zod.string().max(analyzeDisputeResponseAnalysisContradictoryEvidenceItemMax)).optional(),
+  "missingEvidence": zod.array(zod.string().max(analyzeDisputeResponseAnalysisMissingEvidenceItemMax)).optional(),
+  "unverifiedClaims": zod.array(zod.string().max(analyzeDisputeResponseAnalysisUnverifiedClaimsItemMax)).optional(),
+  "evidenceReferences": zod.array(zod.object({
+  "claim": zod.string(),
+  "source": zod.string(),
+  "quoteOrFact": zod.string().nullish()
+})).optional(),
+  "recommendation": zod.enum(['CONTEST', 'CONTEST_WITH_CAUTION', 'GATHER_MORE_EVIDENCE', 'CONSIDER_ACCEPTING', 'contest', 'refund_for_seller_review', 'gather_more_evidence']),
+  "recommendationReasoning": zod.string().max(analyzeDisputeResponseAnalysisRecommendationReasoningMax).optional(),
+  "confidenceLevel": zod.enum(['LOW', 'MEDIUM', 'HIGH', 'low', 'medium', 'high']).optional(),
+  "confidenceExplanation": zod.string().max(analyzeDisputeResponseAnalysisConfidenceExplanationMax),
+  "missingEvidenceImpact": zod.string().max(analyzeDisputeResponseAnalysisMissingEvidenceImpactMax),
+  "draftResponse": zod.string().max(analyzeDisputeResponseAnalysisDraftResponseMax),
+  "sellerReviewRequired": zod.boolean(),
+  "sourceAttribution": zod.string().optional(),
+  "evidenceCompletenessScore": zod.number().optional(),
+  "missingOrWeakEvidence": zod.array(zod.string().max(analyzeDisputeResponseAnalysisMissingOrWeakEvidenceItemMax)).optional(),
+  "recommendedEvidenceChecklist": zod.array(zod.string().max(analyzeDisputeResponseAnalysisRecommendedEvidenceChecklistItemMax)).optional(),
+  "explanation": zod.string().max(analyzeDisputeResponseAnalysisExplanationMax).optional(),
+  "confidence": zod.enum(['LOW', 'MEDIUM', 'HIGH', 'low', 'medium', 'high']).optional(),
+  "claimEvidenceMapping": zod.array(zod.object({
+  "customerClaim": zod.string().max(analyzeDisputeResponseAnalysisClaimEvidenceMappingItemCustomerClaimMax),
+  "evidenceStatus": zod.enum(['supporting', 'contradictory', 'missing', 'unverified']),
+  "details": zod.string().max(analyzeDisputeResponseAnalysisClaimEvidenceMappingItemDetailsMax),
+  "sourceOrDocument": zod.string().nullish()
+})),
+  "worthFighting": zod.object({
+  "recommendation": zod.enum(['CONTEST', 'CONTEST_WITH_CAUTION', 'GATHER_MORE_EVIDENCE', 'CONSIDER_ACCEPTING']),
+  "actionHeadline": zod.string(),
+  "summaryExplanation": zod.string(),
+  "supportingFactors": zod.array(zod.string()),
+  "riskFactors": zod.array(zod.string()),
+  "suggestedNextSteps": zod.array(zod.string()),
+  "evidenceThatWouldImproveCase": zod.array(zod.string()),
+  "aiConfidence": zod.enum(['LOW', 'MEDIUM', 'HIGH']),
+  "aiConfidenceRationale": zod.string(),
+  "winProbabilityEstimate": zod.number().nullish(),
+  "winProbabilityLabel": zod.string(),
+  "winProbabilityRationale": zod.string(),
+  "isWinProbabilityDefensible": zod.boolean(),
+  "financialImpact": zod.object({
+  "amountAtRisk": zod.number(),
+  "currency": zod.string(),
+  "estimatedEffortHours": zod.number(),
+  "sellerHourlyRateAssumption": zod.number(),
+  "estimatedLaborCost": zod.number(),
+  "potentialNetRecovery": zod.number(),
+  "expectedNetValue": zod.number(),
+  "isRecoveryJustified": zod.boolean(),
+  "financialRationale": zod.string(),
+  "dataAvailable": zod.boolean()
+}),
+  "deadlineUrgency": zod.enum(['URGENT', 'APPROACHING', 'AMPLE', 'EXPIRED', 'UNKNOWN']),
+  "daysRemaining": zod.number().nullish(),
+  "sellerReviewRequired": zod.boolean()
+}).optional()
 }),
   "responseDeadline": zod.coerce.date().nullable(),
-  "disclaimer": zod.string()
+  "disclaimer": zod.string(),
+  "worthFighting": zod.object({
+  "recommendation": zod.enum(['CONTEST', 'CONTEST_WITH_CAUTION', 'GATHER_MORE_EVIDENCE', 'CONSIDER_ACCEPTING']),
+  "actionHeadline": zod.string(),
+  "summaryExplanation": zod.string(),
+  "supportingFactors": zod.array(zod.string()),
+  "riskFactors": zod.array(zod.string()),
+  "suggestedNextSteps": zod.array(zod.string()),
+  "evidenceThatWouldImproveCase": zod.array(zod.string()),
+  "aiConfidence": zod.enum(['LOW', 'MEDIUM', 'HIGH']),
+  "aiConfidenceRationale": zod.string(),
+  "winProbabilityEstimate": zod.number().nullish(),
+  "winProbabilityLabel": zod.string(),
+  "winProbabilityRationale": zod.string(),
+  "isWinProbabilityDefensible": zod.boolean(),
+  "financialImpact": zod.object({
+  "amountAtRisk": zod.number(),
+  "currency": zod.string(),
+  "estimatedEffortHours": zod.number(),
+  "sellerHourlyRateAssumption": zod.number(),
+  "estimatedLaborCost": zod.number(),
+  "potentialNetRecovery": zod.number(),
+  "expectedNetValue": zod.number(),
+  "isRecoveryJustified": zod.boolean(),
+  "financialRationale": zod.string(),
+  "dataAvailable": zod.boolean()
+}),
+  "deadlineUrgency": zod.enum(['URGENT', 'APPROACHING', 'AMPLE', 'EXPIRED', 'UNKNOWN']),
+  "daysRemaining": zod.number().nullish(),
+  "sellerReviewRequired": zod.boolean()
+}).optional()
 })
 
 
 /**
+ * Returns an informational xAI Grok analysis of a server-side simulated case; no payment actions are performed
+ * @summary Analyze a simulated demo dispute
+ */
+export const AnalyzeDemoDisputeParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const analyzeDemoDisputeResponseAnalysisDisputeSummaryMax = 3000;
+
+export const analyzeDemoDisputeResponseAnalysisVerifiedFactsItemMax = 500;
+
+export const analyzeDemoDisputeResponseAnalysisSupportingEvidenceItemMax = 500;
+
+export const analyzeDemoDisputeResponseAnalysisContradictoryEvidenceItemMax = 500;
+
+export const analyzeDemoDisputeResponseAnalysisMissingEvidenceItemMax = 500;
+
+export const analyzeDemoDisputeResponseAnalysisUnverifiedClaimsItemMax = 500;
+
+export const analyzeDemoDisputeResponseAnalysisRecommendationReasoningMax = 4000;
+
+export const analyzeDemoDisputeResponseAnalysisConfidenceExplanationMax = 2000;
+
+export const analyzeDemoDisputeResponseAnalysisMissingEvidenceImpactMax = 4000;
+
+export const analyzeDemoDisputeResponseAnalysisDraftResponseMax = 10000;
+
+export const analyzeDemoDisputeResponseAnalysisMissingOrWeakEvidenceItemMax = 500;
+
+export const analyzeDemoDisputeResponseAnalysisRecommendedEvidenceChecklistItemMax = 500;
+
+export const analyzeDemoDisputeResponseAnalysisExplanationMax = 4000;
+
+export const analyzeDemoDisputeResponseAnalysisClaimEvidenceMappingItemCustomerClaimMax = 500;
+
+export const analyzeDemoDisputeResponseAnalysisClaimEvidenceMappingItemDetailsMax = 1500;
+
+
+
+export const AnalyzeDemoDisputeResponse = zod.object({
+  "source": zod.enum(['simulated_demo', 'paypal_sandbox']),
+  "disputeId": zod.string(),
+  "disputeReason": zod.string(),
+  "disputedAmount": zod.number(),
+  "currency": zod.string(),
+  "evidenceCurrentlyAvailable": zod.array(zod.string()),
+  "evidenceAvailabilityNote": zod.string(),
+  "analysis": zod.object({
+  "disputeSummary": zod.string().max(analyzeDemoDisputeResponseAnalysisDisputeSummaryMax).optional(),
+  "verifiedFacts": zod.array(zod.string().max(analyzeDemoDisputeResponseAnalysisVerifiedFactsItemMax)).optional(),
+  "supportingEvidence": zod.array(zod.string().max(analyzeDemoDisputeResponseAnalysisSupportingEvidenceItemMax)).optional(),
+  "contradictoryEvidence": zod.array(zod.string().max(analyzeDemoDisputeResponseAnalysisContradictoryEvidenceItemMax)).optional(),
+  "missingEvidence": zod.array(zod.string().max(analyzeDemoDisputeResponseAnalysisMissingEvidenceItemMax)).optional(),
+  "unverifiedClaims": zod.array(zod.string().max(analyzeDemoDisputeResponseAnalysisUnverifiedClaimsItemMax)).optional(),
+  "evidenceReferences": zod.array(zod.object({
+  "claim": zod.string(),
+  "source": zod.string(),
+  "quoteOrFact": zod.string().nullish()
+})).optional(),
+  "recommendation": zod.enum(['CONTEST', 'CONTEST_WITH_CAUTION', 'GATHER_MORE_EVIDENCE', 'CONSIDER_ACCEPTING', 'contest', 'refund_for_seller_review', 'gather_more_evidence']),
+  "recommendationReasoning": zod.string().max(analyzeDemoDisputeResponseAnalysisRecommendationReasoningMax).optional(),
+  "confidenceLevel": zod.enum(['LOW', 'MEDIUM', 'HIGH', 'low', 'medium', 'high']).optional(),
+  "confidenceExplanation": zod.string().max(analyzeDemoDisputeResponseAnalysisConfidenceExplanationMax),
+  "missingEvidenceImpact": zod.string().max(analyzeDemoDisputeResponseAnalysisMissingEvidenceImpactMax),
+  "draftResponse": zod.string().max(analyzeDemoDisputeResponseAnalysisDraftResponseMax),
+  "sellerReviewRequired": zod.boolean(),
+  "sourceAttribution": zod.string().optional(),
+  "evidenceCompletenessScore": zod.number().optional(),
+  "missingOrWeakEvidence": zod.array(zod.string().max(analyzeDemoDisputeResponseAnalysisMissingOrWeakEvidenceItemMax)).optional(),
+  "recommendedEvidenceChecklist": zod.array(zod.string().max(analyzeDemoDisputeResponseAnalysisRecommendedEvidenceChecklistItemMax)).optional(),
+  "explanation": zod.string().max(analyzeDemoDisputeResponseAnalysisExplanationMax).optional(),
+  "confidence": zod.enum(['LOW', 'MEDIUM', 'HIGH', 'low', 'medium', 'high']).optional(),
+  "claimEvidenceMapping": zod.array(zod.object({
+  "customerClaim": zod.string().max(analyzeDemoDisputeResponseAnalysisClaimEvidenceMappingItemCustomerClaimMax),
+  "evidenceStatus": zod.enum(['supporting', 'contradictory', 'missing', 'unverified']),
+  "details": zod.string().max(analyzeDemoDisputeResponseAnalysisClaimEvidenceMappingItemDetailsMax),
+  "sourceOrDocument": zod.string().nullish()
+})),
+  "worthFighting": zod.object({
+  "recommendation": zod.enum(['CONTEST', 'CONTEST_WITH_CAUTION', 'GATHER_MORE_EVIDENCE', 'CONSIDER_ACCEPTING']),
+  "actionHeadline": zod.string(),
+  "summaryExplanation": zod.string(),
+  "supportingFactors": zod.array(zod.string()),
+  "riskFactors": zod.array(zod.string()),
+  "suggestedNextSteps": zod.array(zod.string()),
+  "evidenceThatWouldImproveCase": zod.array(zod.string()),
+  "aiConfidence": zod.enum(['LOW', 'MEDIUM', 'HIGH']),
+  "aiConfidenceRationale": zod.string(),
+  "winProbabilityEstimate": zod.number().nullish(),
+  "winProbabilityLabel": zod.string(),
+  "winProbabilityRationale": zod.string(),
+  "isWinProbabilityDefensible": zod.boolean(),
+  "financialImpact": zod.object({
+  "amountAtRisk": zod.number(),
+  "currency": zod.string(),
+  "estimatedEffortHours": zod.number(),
+  "sellerHourlyRateAssumption": zod.number(),
+  "estimatedLaborCost": zod.number(),
+  "potentialNetRecovery": zod.number(),
+  "expectedNetValue": zod.number(),
+  "isRecoveryJustified": zod.boolean(),
+  "financialRationale": zod.string(),
+  "dataAvailable": zod.boolean()
+}),
+  "deadlineUrgency": zod.enum(['URGENT', 'APPROACHING', 'AMPLE', 'EXPIRED', 'UNKNOWN']),
+  "daysRemaining": zod.number().nullish(),
+  "sellerReviewRequired": zod.boolean()
+}).optional()
+}),
+  "responseDeadline": zod.coerce.date().nullable(),
+  "disclaimer": zod.string(),
+  "worthFighting": zod.object({
+  "recommendation": zod.enum(['CONTEST', 'CONTEST_WITH_CAUTION', 'GATHER_MORE_EVIDENCE', 'CONSIDER_ACCEPTING']),
+  "actionHeadline": zod.string(),
+  "summaryExplanation": zod.string(),
+  "supportingFactors": zod.array(zod.string()),
+  "riskFactors": zod.array(zod.string()),
+  "suggestedNextSteps": zod.array(zod.string()),
+  "evidenceThatWouldImproveCase": zod.array(zod.string()),
+  "aiConfidence": zod.enum(['LOW', 'MEDIUM', 'HIGH']),
+  "aiConfidenceRationale": zod.string(),
+  "winProbabilityEstimate": zod.number().nullish(),
+  "winProbabilityLabel": zod.string(),
+  "winProbabilityRationale": zod.string(),
+  "isWinProbabilityDefensible": zod.boolean(),
+  "financialImpact": zod.object({
+  "amountAtRisk": zod.number(),
+  "currency": zod.string(),
+  "estimatedEffortHours": zod.number(),
+  "sellerHourlyRateAssumption": zod.number(),
+  "estimatedLaborCost": zod.number(),
+  "potentialNetRecovery": zod.number(),
+  "expectedNetValue": zod.number(),
+  "isRecoveryJustified": zod.boolean(),
+  "financialRationale": zod.string(),
+  "dataAvailable": zod.boolean()
+}),
+  "deadlineUrgency": zod.enum(['URGENT', 'APPROACHING', 'AMPLE', 'EXPIRED', 'UNKNOWN']),
+  "daysRemaining": zod.number().nullish(),
+  "sellerReviewRequired": zod.boolean()
+}).optional()
+})
+
+
+/**
+ * Returns metrics based on selected source (all, sandbox, or demo)
  * @summary Get dashboard summary
  */
+export const GetDashboardSummaryQueryParams = zod.object({
+  "source": zod.enum(['all', 'sandbox', 'demo']).optional()
+})
+
 export const GetDashboardSummaryResponse = zod.object({
   "openDisputes": zod.number().int(),
   "moneyAtRisk": zod.number(),
   "upcomingDeadlines": zod.number().int(),
-  "casesResolved": zod.number().int()
+  "casesResolved": zod.number().int(),
+  "source": zod.enum(['all', 'sandbox', 'demo']).optional(),
+  "sandboxDisputesCount": zod.number().int().optional(),
+  "demoDisputesCount": zod.number().int().optional(),
+  "totalDisputes": zod.number().int().optional(),
+  "moneyRecovered": zod.number().optional(),
+  "casesNeedingResponse": zod.number().int().optional(),
+  "casesUnderReview": zod.number().int().optional(),
+  "deadlinesExpired": zod.number().int().optional(),
+  "deadlinesUrgent": zod.number().int().optional(),
+  "deadlinesApproaching": zod.number().int().optional(),
+  "deadlinesAmple": zod.number().int().optional(),
+  "timeSavedHours": zod.number().optional(),
+  "submissionsCount": zod.number().int().optional(),
+  "hasData": zod.boolean().optional(),
+  "outcomeBreakdown": zod.object({
+  "won": zod.number().int().optional(),
+  "lost": zod.number().int().optional(),
+  "underReview": zod.number().int().optional(),
+  "pendingResponse": zod.number().int().optional()
+}).optional()
 })
 
 

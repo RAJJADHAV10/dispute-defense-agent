@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { DisputeSource } from './disputeSource';
 import type { DisputeStatus } from './disputeStatus';
 
 export interface Dispute {
@@ -24,4 +25,14 @@ export interface Dispute {
   orderDescription: string;
   customerMessage: string;
   evidenceChecklist: string[];
+  source?: DisputeSource;
+  isSimulated?: boolean;
+  /** @nullable */
+  lifecycleStage?: string | null;
+  /** @nullable */
+  channel?: string | null;
+  /** @nullable */
+  disputeState?: string | null;
+  /** @nullable */
+  buyerTransactionId?: string | null;
 }

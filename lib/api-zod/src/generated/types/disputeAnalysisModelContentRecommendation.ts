@@ -10,6 +10,10 @@ export type DisputeAnalysisModelContentRecommendation = typeof DisputeAnalysisMo
 
 
 export const DisputeAnalysisModelContentRecommendation = {
+  CONTEST: 'CONTEST',
+  CONTEST_WITH_CAUTION: 'CONTEST_WITH_CAUTION',
+  GATHER_MORE_EVIDENCE: 'GATHER_MORE_EVIDENCE',
+  CONSIDER_ACCEPTING: 'CONSIDER_ACCEPTING',
   contest: 'contest',
   refund_for_seller_review: 'refund_for_seller_review',
   gather_more_evidence: 'gather_more_evidence',

@@ -7,6 +7,7 @@
  */
 import type { DisputeAnalysisModelContent } from './disputeAnalysisModelContent';
 import type { DisputeAnalysisSource } from './disputeAnalysisSource';
+import type { WorthFightingAssessment } from './worthFightingAssessment';
 
 export interface DisputeAnalysis {
   source: DisputeAnalysisSource;
@@ -20,4 +21,5 @@ export interface DisputeAnalysis {
   /** @nullable */
   responseDeadline: Date | null;
   disclaimer: string;
+  worthFighting?: WorthFightingAssessment;
 }

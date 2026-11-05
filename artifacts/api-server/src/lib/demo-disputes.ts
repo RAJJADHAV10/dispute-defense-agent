@@ -1,10 +1,12 @@
+import type { Dispute } from "@workspace/api-zod";
+
 function relativeDate(days: number): Date {
   const date = new Date();
   date.setDate(date.getDate() + days);
   return date;
 }
 
-export const demoDisputes = [
+export const demoDisputes: Dispute[] = [
   {
     id: "DD-4108",
     orderId: "ORD-22014",
@@ -28,6 +30,12 @@ export const demoDisputes = [
       "Delivery confirmation or carrier correspondence",
       "Customer communication related to delivery",
     ],
+    source: "simulated_demo" as const,
+    isSimulated: true,
+    lifecycleStage: null,
+    channel: null,
+    disputeState: null,
+    buyerTransactionId: null,
   },
   {
     id: "DD-4107",
@@ -51,6 +59,12 @@ export const demoDisputes = [
       "Fulfillment or delivery records",
       "Relevant customer correspondence",
     ],
+    source: "simulated_demo" as const,
+    isSimulated: true,
+    lifecycleStage: null,
+    channel: null,
+    disputeState: null,
+    buyerTransactionId: null,
   },
   {
     id: "DD-4106",
@@ -75,6 +89,12 @@ export const demoDisputes = [
       "Customer correspondence about the product",
       "Return or replacement policy shown at purchase",
     ],
+    source: "simulated_demo" as const,
+    isSimulated: true,
+    lifecycleStage: null,
+    channel: null,
+    disputeState: null,
+    buyerTransactionId: null,
   },
 ];
 

@@ -18,6 +18,14 @@ export const DisputeStatus = {
   resolved: 'resolved',
 } as const;
 
+export type DisputeSource = typeof DisputeSource[keyof typeof DisputeSource];
+
+
+export const DisputeSource = {
+  paypal_sandbox: 'paypal_sandbox',
+  simulated_demo: 'simulated_demo',
+} as const;
+
 export interface Dispute {
   id: string;
   orderId: string;
@@ -35,43 +43,183 @@ export interface Dispute {
   orderDescription: string;
   customerMessage: string;
   evidenceChecklist: string[];
+  source?: DisputeSource;
+  isSimulated?: boolean;
+  /** @nullable */
+  lifecycleStage?: string | null;
+  /** @nullable */
+  channel?: string | null;
+  /** @nullable */
+  disputeState?: string | null;
+  /** @nullable */
+  buyerTransactionId?: string | null;
 }
 
 export type DisputeAnalysisModelContentRecommendation = typeof DisputeAnalysisModelContentRecommendation[keyof typeof DisputeAnalysisModelContentRecommendation];
 
 
 export const DisputeAnalysisModelContentRecommendation = {
+  CONTEST: 'CONTEST',
+  CONTEST_WITH_CAUTION: 'CONTEST_WITH_CAUTION',
+  GATHER_MORE_EVIDENCE: 'GATHER_MORE_EVIDENCE',
+  CONSIDER_ACCEPTING: 'CONSIDER_ACCEPTING',
   contest: 'contest',
   refund_for_seller_review: 'refund_for_seller_review',
   gather_more_evidence: 'gather_more_evidence',
+} as const;
+
+export type DisputeAnalysisModelContentConfidenceLevel = typeof DisputeAnalysisModelContentConfidenceLevel[keyof typeof DisputeAnalysisModelContentConfidenceLevel];
+
+
+export const DisputeAnalysisModelContentConfidenceLevel = {
+  LOW: 'LOW',
+  MEDIUM: 'MEDIUM',
+  HIGH: 'HIGH',
+  low: 'low',
+  medium: 'medium',
+  high: 'high',
 } as const;
 
 export type DisputeAnalysisModelContentConfidence = typeof DisputeAnalysisModelContentConfidence[keyof typeof DisputeAnalysisModelContentConfidence];
 
 
 export const DisputeAnalysisModelContentConfidence = {
+  LOW: 'LOW',
+  MEDIUM: 'MEDIUM',
+  HIGH: 'HIGH',
   low: 'low',
   medium: 'medium',
   high: 'high',
 } as const;
 
+export interface EvidenceReferenceItem {
+  claim: string;
+  source: string;
+  /** @nullable */
+  quoteOrFact?: string | null;
+}
+
+export type ClaimEvidenceMappingItemEvidenceStatus = typeof ClaimEvidenceMappingItemEvidenceStatus[keyof typeof ClaimEvidenceMappingItemEvidenceStatus];
+
+
+export const ClaimEvidenceMappingItemEvidenceStatus = {
+  supporting: 'supporting',
+  contradictory: 'contradictory',
+  missing: 'missing',
+  unverified: 'unverified',
+} as const;
+
+export interface ClaimEvidenceMappingItem {
+  /** @maxLength 500 */
+  customerClaim: string;
+  evidenceStatus: ClaimEvidenceMappingItemEvidenceStatus;
+  /** @maxLength 1500 */
+  details: string;
+  /** @nullable */
+  sourceOrDocument?: string | null;
+}
+
+export type WorthFightingAssessmentRecommendation = typeof WorthFightingAssessmentRecommendation[keyof typeof WorthFightingAssessmentRecommendation];
+
+
+export const WorthFightingAssessmentRecommendation = {
+  CONTEST: 'CONTEST',
+  CONTEST_WITH_CAUTION: 'CONTEST_WITH_CAUTION',
+  GATHER_MORE_EVIDENCE: 'GATHER_MORE_EVIDENCE',
+  CONSIDER_ACCEPTING: 'CONSIDER_ACCEPTING',
+} as const;
+
+export type WorthFightingAssessmentAiConfidence = typeof WorthFightingAssessmentAiConfidence[keyof typeof WorthFightingAssessmentAiConfidence];
+
+
+export const WorthFightingAssessmentAiConfidence = {
+  LOW: 'LOW',
+  MEDIUM: 'MEDIUM',
+  HIGH: 'HIGH',
+} as const;
+
+export interface WorthFightingFinancialImpact {
+  amountAtRisk: number;
+  currency: string;
+  estimatedEffortHours: number;
+  sellerHourlyRateAssumption: number;
+  estimatedLaborCost: number;
+  potentialNetRecovery: number;
+  expectedNetValue: number;
+  isRecoveryJustified: boolean;
+  financialRationale: string;
+  dataAvailable: boolean;
+}
+
+export type WorthFightingAssessmentDeadlineUrgency = typeof WorthFightingAssessmentDeadlineUrgency[keyof typeof WorthFightingAssessmentDeadlineUrgency];
+
+
+export const WorthFightingAssessmentDeadlineUrgency = {
+  URGENT: 'URGENT',
+  APPROACHING: 'APPROACHING',
+  AMPLE: 'AMPLE',
+  EXPIRED: 'EXPIRED',
+  UNKNOWN: 'UNKNOWN',
+} as const;
+
+export interface WorthFightingAssessment {
+  recommendation: WorthFightingAssessmentRecommendation;
+  actionHeadline: string;
+  summaryExplanation: string;
+  supportingFactors: string[];
+  riskFactors: string[];
+  suggestedNextSteps: string[];
+  evidenceThatWouldImproveCase: string[];
+  aiConfidence: WorthFightingAssessmentAiConfidence;
+  aiConfidenceRationale: string;
+  /** @nullable */
+  winProbabilityEstimate?: number | null;
+  winProbabilityLabel: string;
+  winProbabilityRationale: string;
+  isWinProbabilityDefensible: boolean;
+  financialImpact: WorthFightingFinancialImpact;
+  deadlineUrgency: WorthFightingAssessmentDeadlineUrgency;
+  /** @nullable */
+  daysRemaining?: number | null;
+  sellerReviewRequired: boolean;
+}
+
 export interface DisputeAnalysisModelContent {
-  /**
-     * @maxItems 8
-     * @items.maxLength 240
-     */
-  missingOrWeakEvidence: string[];
-  /**
-     * @maxItems 8
-     * @items.maxLength 240
-     */
-  recommendedEvidenceChecklist: string[];
+  /** @maxLength 3000 */
+  disputeSummary?: string;
+  /** @items.maxLength 500 */
+  verifiedFacts?: string[];
+  /** @items.maxLength 500 */
+  supportingEvidence?: string[];
+  /** @items.maxLength 500 */
+  contradictoryEvidence?: string[];
+  /** @items.maxLength 500 */
+  missingEvidence?: string[];
+  /** @items.maxLength 500 */
+  unverifiedClaims?: string[];
+  evidenceReferences?: EvidenceReferenceItem[];
   recommendation: DisputeAnalysisModelContentRecommendation;
+  /** @maxLength 4000 */
+  recommendationReasoning?: string;
+  confidenceLevel?: DisputeAnalysisModelContentConfidenceLevel;
   /** @maxLength 2000 */
-  explanation: string;
-  confidence: DisputeAnalysisModelContentConfidence;
-  /** @maxLength 1000 */
   confidenceExplanation: string;
+  /** @maxLength 4000 */
+  missingEvidenceImpact: string;
+  /** @maxLength 10000 */
+  draftResponse: string;
+  sellerReviewRequired: boolean;
+  sourceAttribution?: string;
+  evidenceCompletenessScore?: number;
+  /** @items.maxLength 500 */
+  missingOrWeakEvidence?: string[];
+  /** @items.maxLength 500 */
+  recommendedEvidenceChecklist?: string[];
+  /** @maxLength 4000 */
+  explanation?: string;
+  confidence?: DisputeAnalysisModelContentConfidence;
+  claimEvidenceMapping: ClaimEvidenceMappingItem[];
+  worthFighting?: WorthFightingAssessment;
 }
 
 export type DisputeAnalysisSource = typeof DisputeAnalysisSource[keyof typeof DisputeAnalysisSource];
@@ -79,6 +227,7 @@ export type DisputeAnalysisSource = typeof DisputeAnalysisSource[keyof typeof Di
 
 export const DisputeAnalysisSource = {
   simulated_demo: 'simulated_demo',
+  paypal_sandbox: 'paypal_sandbox',
 } as const;
 
 export interface DisputeAnalysis {
@@ -93,6 +242,7 @@ export interface DisputeAnalysis {
   /** @nullable */
   responseDeadline: string | null;
   disclaimer: string;
+  worthFighting?: WorthFightingAssessment;
 }
 
 export type DisputeAnalysisErrorCode = typeof DisputeAnalysisErrorCode[keyof typeof DisputeAnalysisErrorCode];
@@ -101,6 +251,20 @@ export type DisputeAnalysisErrorCode = typeof DisputeAnalysisErrorCode[keyof typ
 export const DisputeAnalysisErrorCode = {
   invalid_request: 'invalid_request',
   dispute_not_found: 'dispute_not_found',
+  xai_not_configured: 'xai_not_configured',
+  xai_authentication_failed: 'xai_authentication_failed',
+  xai_rate_limited: 'xai_rate_limited',
+  xai_quota_exceeded: 'xai_quota_exceeded',
+  xai_unavailable: 'xai_unavailable',
+  invalid_xai_response: 'invalid_xai_response',
+  xai_timeout: 'xai_timeout',
+  gemini_not_configured: 'gemini_not_configured',
+  gemini_authentication_failed: 'gemini_authentication_failed',
+  gemini_rate_limited: 'gemini_rate_limited',
+  gemini_quota_exceeded: 'gemini_quota_exceeded',
+  gemini_unavailable: 'gemini_unavailable',
+  invalid_gemini_response: 'invalid_gemini_response',
+  gemini_timeout: 'gemini_timeout',
   openai_not_configured: 'openai_not_configured',
   openai_authentication_failed: 'openai_authentication_failed',
   openai_rate_limited: 'openai_rate_limited',
@@ -115,11 +279,42 @@ export interface DisputeAnalysisError {
   code: DisputeAnalysisErrorCode;
 }
 
+export type DashboardSummarySource = typeof DashboardSummarySource[keyof typeof DashboardSummarySource];
+
+
+export const DashboardSummarySource = {
+  all: 'all',
+  sandbox: 'sandbox',
+  demo: 'demo',
+} as const;
+
+export type DashboardSummaryOutcomeBreakdown = {
+  won?: number;
+  lost?: number;
+  underReview?: number;
+  pendingResponse?: number;
+};
+
 export interface DashboardSummary {
   openDisputes: number;
   moneyAtRisk: number;
   upcomingDeadlines: number;
   casesResolved: number;
+  source?: DashboardSummarySource;
+  sandboxDisputesCount?: number;
+  demoDisputesCount?: number;
+  totalDisputes?: number;
+  moneyRecovered?: number;
+  casesNeedingResponse?: number;
+  casesUnderReview?: number;
+  deadlinesExpired?: number;
+  deadlinesUrgent?: number;
+  deadlinesApproaching?: number;
+  deadlinesAmple?: number;
+  timeSavedHours?: number;
+  submissionsCount?: number;
+  hasData?: boolean;
+  outcomeBreakdown?: DashboardSummaryOutcomeBreakdown;
 }
 
 export interface ActivityEntry {
@@ -212,4 +407,239 @@ export interface PayPalDisputesResult {
   total: number;
   disputes: PayPalDisputeSummary[];
 }
+
+export type EvidenceItemExtractionStatus = typeof EvidenceItemExtractionStatus[keyof typeof EvidenceItemExtractionStatus];
+
+
+export const EvidenceItemExtractionStatus = {
+  extracted: 'extracted',
+  no_text_found: 'no_text_found',
+  image_attachment: 'image_attachment',
+  failed: 'failed',
+} as const;
+
+export type EvidenceItemEvidenceType = typeof EvidenceItemEvidenceType[keyof typeof EvidenceItemEvidenceType];
+
+
+export const EvidenceItemEvidenceType = {
+  file: 'file',
+  tracking_info: 'tracking_info',
+  order_details: 'order_details',
+  customer_communication: 'customer_communication',
+} as const;
+
+export type EvidenceItemSourceCategory = typeof EvidenceItemSourceCategory[keyof typeof EvidenceItemSourceCategory];
+
+
+export const EvidenceItemSourceCategory = {
+  seller_upload: 'seller_upload',
+  seller_entered: 'seller_entered',
+  store_record: 'store_record',
+  carrier_lookup: 'carrier_lookup',
+} as const;
+
+export type EvidenceItemVerificationStatus = typeof EvidenceItemVerificationStatus[keyof typeof EvidenceItemVerificationStatus];
+
+
+export const EvidenceItemVerificationStatus = {
+  verified: 'verified',
+  unverified: 'unverified',
+  self_reported: 'self_reported',
+} as const;
+
+export interface EvidenceItem {
+  id: string;
+  disputeId: string;
+  originalFilename: string;
+  sanitizedFilename: string;
+  mimeType: string;
+  fileSizeBytes: number;
+  uploadedAt: string;
+  /** @nullable */
+  extractedText: string | null;
+  extractionStatus: EvidenceItemExtractionStatus;
+  extractionNotes?: string;
+  evidenceType?: EvidenceItemEvidenceType;
+  sourceCategory?: EvidenceItemSourceCategory;
+  verificationStatus?: EvidenceItemVerificationStatus;
+  /** @nullable */
+  carrierName?: string | null;
+  /** @nullable */
+  trackingNumber?: string | null;
+  /** @nullable */
+  deliveryStatus?: string | null;
+}
+
+export type StructuredEvidenceRequestEvidenceType = typeof StructuredEvidenceRequestEvidenceType[keyof typeof StructuredEvidenceRequestEvidenceType];
+
+
+export const StructuredEvidenceRequestEvidenceType = {
+  tracking_info: 'tracking_info',
+  order_details: 'order_details',
+  customer_communication: 'customer_communication',
+} as const;
+
+export type StructuredEvidenceRequestSourceCategory = typeof StructuredEvidenceRequestSourceCategory[keyof typeof StructuredEvidenceRequestSourceCategory];
+
+
+export const StructuredEvidenceRequestSourceCategory = {
+  seller_entered: 'seller_entered',
+  store_record: 'store_record',
+  carrier_lookup: 'carrier_lookup',
+} as const;
+
+export interface StructuredEvidenceRequest {
+  evidenceType: StructuredEvidenceRequestEvidenceType;
+  title: string;
+  details: string;
+  carrierName?: string;
+  trackingNumber?: string;
+  deliveryStatus?: string;
+  orderDate?: string;
+  sourceCategory?: StructuredEvidenceRequestSourceCategory;
+}
+
+export interface DisputeSubmissionRequest {
+  /** @minLength 10 */
+  responseNotes: string;
+  sellerConfirmed: boolean;
+  evidenceIds?: string[];
+  carrierName?: string;
+  trackingNumber?: string;
+}
+
+export type DisputeSubmissionResponseStatus = typeof DisputeSubmissionResponseStatus[keyof typeof DisputeSubmissionResponseStatus];
+
+
+export const DisputeSubmissionResponseStatus = {
+  submitted: 'submitted',
+  pending_review: 'pending_review',
+  failed: 'failed',
+  demo_recorded: 'demo_recorded',
+} as const;
+
+export interface DisputeSubmissionResponse {
+  id: string;
+  disputeId: string;
+  status: DisputeSubmissionResponseStatus;
+  channel: string;
+  submittedAt: string;
+  responseNotes: string;
+  evidenceAttachedCount: number;
+  /** @nullable */
+  trackingNumber?: string | null;
+  /** @nullable */
+  carrierName?: string | null;
+  /** @nullable */
+  paypalHttpStatus?: number | null;
+  /** @nullable */
+  paypalResponseDetails?: string | null;
+  sellerConfirmed: boolean;
+}
+
+export type DisputeSubmissionErrorCode = typeof DisputeSubmissionErrorCode[keyof typeof DisputeSubmissionErrorCode];
+
+
+export const DisputeSubmissionErrorCode = {
+  missing_confirmation: 'missing_confirmation',
+  deadline_expired: 'deadline_expired',
+  duplicate_submission: 'duplicate_submission',
+  dispute_not_found: 'dispute_not_found',
+  paypal_submission_failed: 'paypal_submission_failed',
+  invalid_evidence: 'invalid_evidence',
+  paypal_auth_failed: 'paypal_auth_failed',
+} as const;
+
+export interface DisputeSubmissionError {
+  error: string;
+  code: DisputeSubmissionErrorCode;
+  details?: string;
+}
+
+export interface EvidenceListResponse {
+  disputeId: string;
+  totalFiles: number;
+  evidence: EvidenceItem[];
+}
+
+export interface EvidenceUploadRequest {
+  filename: string;
+  content?: string;
+  contentBase64?: string;
+  mimeType?: string;
+}
+
+export interface EvidenceDeleteResponse {
+  success: boolean;
+  deletedId: string;
+  disputeId: string;
+}
+
+export interface EvidenceError {
+  error: string;
+  code: string;
+}
+
+export type GetDisputesParams = {
+source?: GetDisputesSource;
+status?: GetDisputesStatus;
+reason?: string;
+search?: string;
+sortBy?: GetDisputesSortBy;
+sortOrder?: GetDisputesSortOrder;
+};
+
+export type GetDisputesSource = typeof GetDisputesSource[keyof typeof GetDisputesSource];
+
+
+export const GetDisputesSource = {
+  all: 'all',
+  sandbox: 'sandbox',
+  demo: 'demo',
+} as const;
+
+export type GetDisputesStatus = typeof GetDisputesStatus[keyof typeof GetDisputesStatus];
+
+
+export const GetDisputesStatus = {
+  all: 'all',
+  needs_response: 'needs_response',
+  under_review: 'under_review',
+  resolved: 'resolved',
+} as const;
+
+export type GetDisputesSortBy = typeof GetDisputesSortBy[keyof typeof GetDisputesSortBy];
+
+
+export const GetDisputesSortBy = {
+  amount: 'amount',
+  responseDeadline: 'responseDeadline',
+  openedAt: 'openedAt',
+} as const;
+
+export type GetDisputesSortOrder = typeof GetDisputesSortOrder[keyof typeof GetDisputesSortOrder];
+
+
+export const GetDisputesSortOrder = {
+  asc: 'asc',
+  desc: 'desc',
+} as const;
+
+export type GetDisputeSubmission200 = {
+  hasSubmission?: boolean;
+  submission?: DisputeSubmissionResponse;
+} | null;
+
+export type GetDashboardSummaryParams = {
+source?: GetDashboardSummarySource;
+};
+
+export type GetDashboardSummarySource = typeof GetDashboardSummarySource[keyof typeof GetDashboardSummarySource];
+
+
+export const GetDashboardSummarySource = {
+  all: 'all',
+  sandbox: 'sandbox',
+  demo: 'demo',
+} as const;
 

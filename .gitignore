@@ -2,6 +2,7 @@
 
 # compiled output
 dist
+dist-test
 tmp
 out-tsc
 *.tsbuildinfo
@@ -26,6 +27,13 @@ node_modules
 !.vscode/tasks.json
 !.vscode/launch.json
 !.vscode/extensions.json
+
+# env files
+.env
+.env.*
+!.env.example
+.submissions-store.json
+scratch/
 
 # misc
 /.sass-cache

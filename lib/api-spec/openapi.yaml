@@ -18,6 +18,8 @@ tags:
     description: Read-only PayPal Sandbox diagnostics and disputes
   - name: ai-analysis
     description: AI analysis of simulated demo disputes only
+  - name: evidence
+    description: Supporting evidence management for dispute defense
 paths:
   /healthz:
     get:
@@ -49,8 +51,43 @@ paths:
     get:
       operationId: getDisputes
       tags: [disputes]
-      summary: List demo disputes
-      description: Returns the clearly simulated in-memory dispute cases
+      summary: List disputes
+      description: Returns PayPal Sandbox disputes and/or simulated in-memory dispute cases with filtering and sorting
+      parameters:
+        - name: source
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, sandbox, demo]
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, needs_response, under_review, resolved]
+        - name: reason
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: sortBy
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [amount, responseDeadline, openedAt]
+        - name: sortOrder
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [asc, desc]
       responses:
         "200":
           description: Dispute cases
@@ -80,12 +117,269 @@ paths:
                 $ref: "#/components/schemas/Dispute"
         "404":
           description: Dispute not found
+  /disputes/{id}/evidence:
+    get:
+      operationId: getDisputeEvidence
+      tags: [evidence]
+      summary: List evidence for a dispute
+      description: Returns supporting evidence files uploaded for a dispute
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of evidence items
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvidenceListResponse"
+        "404":
+          description: Dispute not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvidenceError"
+    post:
+      operationId: uploadDisputeEvidence
+      tags: [evidence]
+      summary: Upload supporting evidence for a dispute
+      description: Uploads a supporting document or image evidence item for a dispute
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EvidenceUploadRequest"
+      responses:
+        "201":
+          description: Evidence uploaded successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvidenceItem"
+        "400":
+          description: Invalid evidence request or malformed file
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvidenceError"
+        "404":
+          description: Dispute not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvidenceError"
+        "413":
+          description: File size exceeds the 5 MB limit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvidenceError"
+        "415":
+          description: Unsupported file type
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvidenceError"
+  /disputes/{id}/evidence/{evidenceId}:
+    delete:
+      operationId: deleteDisputeEvidence
+      tags: [evidence]
+      summary: Delete evidence item
+      description: Deletes an uploaded evidence item associated with a dispute
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: evidenceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Evidence deleted successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvidenceDeleteResponse"
+        "404":
+          description: Evidence or dispute not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvidenceError"
+  /disputes/{id}/evidence/structured:
+    post:
+      operationId: addStructuredEvidence
+      tags: [evidence]
+      summary: Add structured order, tracking, or communication evidence
+      description: Adds seller-entered or verified shipping, order, or customer message evidence
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StructuredEvidenceRequest"
+      responses:
+        "201":
+          description: Evidence added successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvidenceItem"
+        "400":
+          description: Invalid evidence data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvidenceError"
+        "404":
+          description: Dispute not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvidenceError"
+  /disputes/{id}/submit-defense:
+    post:
+      operationId: submitDisputeDefense
+      tags: [disputes]
+      summary: Submit reviewed defense package to PayPal Sandbox
+      description: Submits the seller-reviewed evidence and defense response to PayPal Sandbox Disputes API with mandatory seller confirmation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DisputeSubmissionRequest"
+      responses:
+        "200":
+          description: Defense submitted or recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DisputeSubmissionResponse"
+        "400":
+          description: Submission validation failure or missing seller confirmation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DisputeSubmissionError"
+        "404":
+          description: Dispute not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DisputeSubmissionError"
+        "422":
+          description: PayPal API rejected submission
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DisputeSubmissionError"
+  /disputes/{id}/submission:
+    get:
+      operationId: getDisputeSubmission
+      tags: [disputes]
+      summary: Get dispute defense submission record
+      description: Returns the record and receipt of seller-approved defense submission if submitted
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Submission record or null if not yet submitted
+          content:
+            application/json:
+              schema:
+                type: object
+                nullable: true
+                properties:
+                  hasSubmission:
+                    type: boolean
+                  submission:
+                    $ref: "#/components/schemas/DisputeSubmissionResponse"
+  /disputes/{id}/analyze:
+    post:
+      operationId: analyzeDispute
+      tags: [ai-analysis]
+      summary: Analyze a dispute (PayPal Sandbox or simulated demo)
+      description: Returns an AI analysis of a PayPal Sandbox dispute or simulated demo dispute with uploaded evidence; no payment actions are performed
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: AI analysis of the dispute
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DisputeAnalysis"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DisputeAnalysisError"
+        "404":
+          description: Dispute not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DisputeAnalysisError"
+        "502":
+          description: AI provider returned an error or an invalid response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DisputeAnalysisError"
+        "503":
+          description: AI provider is not configured or temporarily rate-limited
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DisputeAnalysisError"
+        "504":
+          description: AI provider request timed out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DisputeAnalysisError"
   /demo/disputes/{id}/analyze:
     post:
       operationId: analyzeDemoDispute
       tags: [ai-analysis]
       summary: Analyze a simulated demo dispute
-      description: Returns an informational AI analysis of a server-side simulated case; no payment actions are performed
+      description: Returns an informational xAI Grok analysis of a server-side simulated case; no payment actions are performed
       parameters:
         - name: id
           in: path
@@ -134,6 +428,14 @@ paths:
       operationId: getDashboardSummary
       tags: [dashboard]
       summary: Get dashboard summary
+      description: Returns metrics based on selected source (all, sandbox, or demo)
+      parameters:
+        - name: source
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, sandbox, demo]
       responses:
         "200":
           description: Dashboard summary
@@ -228,6 +530,19 @@ components:
           type: array
           items:
             type: string
+        source:
+          type: string
+          enum: [paypal_sandbox, simulated_demo]
+        isSimulated:
+          type: boolean
+        lifecycleStage:
+          type: ["string", "null"]
+        channel:
+          type: ["string", "null"]
+        disputeState:
+          type: ["string", "null"]
+        buyerTransactionId:
+          type: ["string", "null"]
       required:
         - id
         - orderId
@@ -248,44 +563,98 @@ components:
       type: object
       additionalProperties: false
       properties:
-        missingOrWeakEvidence:
+        disputeSummary:
+          type: string
+          maxLength: 3000
+        verifiedFacts:
           type: array
-          maxItems: 8
           items:
             type: string
-            maxLength: 240
-        recommendedEvidenceChecklist:
+            maxLength: 500
+        supportingEvidence:
           type: array
-          maxItems: 8
           items:
             type: string
-            maxLength: 240
+            maxLength: 500
+        contradictoryEvidence:
+          type: array
+          items:
+            type: string
+            maxLength: 500
+        missingEvidence:
+          type: array
+          items:
+            type: string
+            maxLength: 500
+        unverifiedClaims:
+          type: array
+          items:
+            type: string
+            maxLength: 500
+        evidenceReferences:
+          type: array
+          items:
+            $ref: "#/components/schemas/EvidenceReferenceItem"
         recommendation:
           type: string
-          enum: [contest, refund_for_seller_review, gather_more_evidence]
-        explanation:
+          enum: [CONTEST, CONTEST_WITH_CAUTION, GATHER_MORE_EVIDENCE, CONSIDER_ACCEPTING, contest, refund_for_seller_review, gather_more_evidence]
+        recommendationReasoning:
           type: string
-          maxLength: 2000
-        confidence:
+          maxLength: 4000
+        confidenceLevel:
           type: string
-          enum: [low, medium, high]
+          enum: [LOW, MEDIUM, HIGH, low, medium, high]
         confidenceExplanation:
           type: string
-          maxLength: 1000
+          maxLength: 2000
+        missingEvidenceImpact:
+          type: string
+          maxLength: 4000
+        draftResponse:
+          type: string
+          maxLength: 10000
+        sellerReviewRequired:
+          type: boolean
+        sourceAttribution:
+          type: string
+        evidenceCompletenessScore:
+          type: number
+        missingOrWeakEvidence:
+          type: array
+          items:
+            type: string
+            maxLength: 500
+        recommendedEvidenceChecklist:
+          type: array
+          items:
+            type: string
+            maxLength: 500
+        explanation:
+          type: string
+          maxLength: 4000
+        confidence:
+          type: string
+          enum: [LOW, MEDIUM, HIGH, low, medium, high]
+        claimEvidenceMapping:
+          type: array
+          items:
+            $ref: "#/components/schemas/ClaimEvidenceMappingItem"
+        worthFighting:
+          $ref: "#/components/schemas/WorthFightingAssessment"
       required:
-        - missingOrWeakEvidence
-        - recommendedEvidenceChecklist
         - recommendation
-        - explanation
-        - confidence
         - confidenceExplanation
+        - claimEvidenceMapping
+        - draftResponse
+        - missingEvidenceImpact
+        - sellerReviewRequired
     DisputeAnalysis:
       type: object
       additionalProperties: false
       properties:
         source:
           type: string
-          enum: [simulated_demo]
+          enum: [simulated_demo, paypal_sandbox]
         disputeId:
           type: string
         disputeReason:
@@ -307,6 +676,8 @@ components:
           format: date-time
         disclaimer:
           type: string
+        worthFighting:
+          $ref: "#/components/schemas/WorthFightingAssessment"
       required:
         - source
         - disputeId
@@ -318,6 +689,106 @@ components:
         - analysis
         - responseDeadline
         - disclaimer
+    WorthFightingAssessment:
+      type: object
+      additionalProperties: false
+      properties:
+        recommendation:
+          type: string
+          enum: [CONTEST, CONTEST_WITH_CAUTION, GATHER_MORE_EVIDENCE, CONSIDER_ACCEPTING]
+        actionHeadline:
+          type: string
+        summaryExplanation:
+          type: string
+        supportingFactors:
+          type: array
+          items:
+            type: string
+        riskFactors:
+          type: array
+          items:
+            type: string
+        suggestedNextSteps:
+          type: array
+          items:
+            type: string
+        evidenceThatWouldImproveCase:
+          type: array
+          items:
+            type: string
+        aiConfidence:
+          type: string
+          enum: [LOW, MEDIUM, HIGH]
+        aiConfidenceRationale:
+          type: string
+        winProbabilityEstimate:
+          type: ["number", "null"]
+        winProbabilityLabel:
+          type: string
+        winProbabilityRationale:
+          type: string
+        isWinProbabilityDefensible:
+          type: boolean
+        financialImpact:
+          $ref: "#/components/schemas/WorthFightingFinancialImpact"
+        deadlineUrgency:
+          type: string
+          enum: [URGENT, APPROACHING, AMPLE, EXPIRED, UNKNOWN]
+        daysRemaining:
+          type: ["number", "null"]
+        sellerReviewRequired:
+          type: boolean
+      required:
+        - recommendation
+        - actionHeadline
+        - summaryExplanation
+        - supportingFactors
+        - riskFactors
+        - suggestedNextSteps
+        - evidenceThatWouldImproveCase
+        - aiConfidence
+        - aiConfidenceRationale
+        - winProbabilityLabel
+        - winProbabilityRationale
+        - isWinProbabilityDefensible
+        - financialImpact
+        - deadlineUrgency
+        - sellerReviewRequired
+    WorthFightingFinancialImpact:
+      type: object
+      additionalProperties: false
+      properties:
+        amountAtRisk:
+          type: number
+        currency:
+          type: string
+        estimatedEffortHours:
+          type: number
+        sellerHourlyRateAssumption:
+          type: number
+        estimatedLaborCost:
+          type: number
+        potentialNetRecovery:
+          type: number
+        expectedNetValue:
+          type: number
+        isRecoveryJustified:
+          type: boolean
+        financialRationale:
+          type: string
+        dataAvailable:
+          type: boolean
+      required:
+        - amountAtRisk
+        - currency
+        - estimatedEffortHours
+        - sellerHourlyRateAssumption
+        - estimatedLaborCost
+        - potentialNetRecovery
+        - expectedNetValue
+        - isRecoveryJustified
+        - financialRationale
+        - dataAvailable
     DisputeAnalysisError:
       type: object
       additionalProperties: false
@@ -329,6 +800,20 @@ components:
           enum:
             - invalid_request
             - dispute_not_found
+            - xai_not_configured
+            - xai_authentication_failed
+            - xai_rate_limited
+            - xai_quota_exceeded
+            - xai_unavailable
+            - invalid_xai_response
+            - xai_timeout
+            - gemini_not_configured
+            - gemini_authentication_failed
+            - gemini_rate_limited
+            - gemini_quota_exceeded
+            - gemini_unavailable
+            - invalid_gemini_response
+            - gemini_timeout
             - openai_not_configured
             - openai_authentication_failed
             - openai_rate_limited
@@ -350,6 +835,46 @@ components:
           type: integer
         casesResolved:
           type: integer
+        source:
+          type: string
+          enum: [all, sandbox, demo]
+        sandboxDisputesCount:
+          type: integer
+        demoDisputesCount:
+          type: integer
+        totalDisputes:
+          type: integer
+        moneyRecovered:
+          type: number
+        casesNeedingResponse:
+          type: integer
+        casesUnderReview:
+          type: integer
+        deadlinesExpired:
+          type: integer
+        deadlinesUrgent:
+          type: integer
+        deadlinesApproaching:
+          type: integer
+        deadlinesAmple:
+          type: integer
+        timeSavedHours:
+          type: number
+        submissionsCount:
+          type: integer
+        hasData:
+          type: boolean
+        outcomeBreakdown:
+          type: object
+          properties:
+            won:
+              type: integer
+            lost:
+              type: integer
+            underReview:
+              type: integer
+            pendingResponse:
+              type: integer
       required:
         - openDisputes
         - moneyAtRisk
@@ -472,4 +997,247 @@ components:
         - errorCode
         - total
         - disputes
+    ClaimEvidenceMappingItem:
+      type: object
+      additionalProperties: false
+      properties:
+        customerClaim:
+          type: string
+          maxLength: 500
+        evidenceStatus:
+          type: string
+          enum: [supporting, contradictory, missing, unverified]
+        details:
+          type: string
+          maxLength: 1500
+        sourceOrDocument:
+          type: ["string", "null"]
+      required:
+        - customerClaim
+        - evidenceStatus
+        - details
+    EvidenceReferenceItem:
+      type: object
+      additionalProperties: false
+      properties:
+        claim:
+          type: string
+        source:
+          type: string
+        quoteOrFact:
+          type: ["string", "null"]
+      required:
+        - claim
+        - source
+    EvidenceItem:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        disputeId:
+          type: string
+        originalFilename:
+          type: string
+        sanitizedFilename:
+          type: string
+        mimeType:
+          type: string
+        fileSizeBytes:
+          type: integer
+        uploadedAt:
+          type: string
+          format: date-time
+        extractedText:
+          type: ["string", "null"]
+        extractionStatus:
+          type: string
+          enum: [extracted, no_text_found, image_attachment, failed]
+        extractionNotes:
+          type: string
+        evidenceType:
+          type: string
+          enum: [file, tracking_info, order_details, customer_communication]
+        sourceCategory:
+          type: string
+          enum: [seller_upload, seller_entered, store_record, carrier_lookup]
+        verificationStatus:
+          type: string
+          enum: [verified, unverified, self_reported]
+        carrierName:
+          type: ["string", "null"]
+        trackingNumber:
+          type: ["string", "null"]
+        deliveryStatus:
+          type: ["string", "null"]
+      required:
+        - id
+        - disputeId
+        - originalFilename
+        - sanitizedFilename
+        - mimeType
+        - fileSizeBytes
+        - uploadedAt
+        - extractedText
+        - extractionStatus
+    StructuredEvidenceRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        evidenceType:
+          type: string
+          enum: [tracking_info, order_details, customer_communication]
+        title:
+          type: string
+        details:
+          type: string
+        carrierName:
+          type: string
+        trackingNumber:
+          type: string
+        deliveryStatus:
+          type: string
+        orderDate:
+          type: string
+        sourceCategory:
+          type: string
+          enum: [seller_entered, store_record, carrier_lookup]
+      required:
+        - evidenceType
+        - title
+        - details
+    DisputeSubmissionRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        responseNotes:
+          type: string
+          minLength: 10
+        sellerConfirmed:
+          type: boolean
+        evidenceIds:
+          type: array
+          items:
+            type: string
+        carrierName:
+          type: string
+        trackingNumber:
+          type: string
+      required:
+        - responseNotes
+        - sellerConfirmed
+    DisputeSubmissionResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        disputeId:
+          type: string
+        status:
+          type: string
+          enum: [submitted, pending_review, failed, demo_recorded]
+        channel:
+          type: string
+        submittedAt:
+          type: string
+          format: date-time
+        responseNotes:
+          type: string
+        evidenceAttachedCount:
+          type: integer
+        trackingNumber:
+          type: ["string", "null"]
+        carrierName:
+          type: ["string", "null"]
+        paypalHttpStatus:
+          type: ["integer", "null"]
+        paypalResponseDetails:
+          type: ["string", "null"]
+        sellerConfirmed:
+          type: boolean
+      required:
+        - id
+        - disputeId
+        - status
+        - channel
+        - submittedAt
+        - responseNotes
+        - evidenceAttachedCount
+        - sellerConfirmed
+    DisputeSubmissionError:
+      type: object
+      additionalProperties: false
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+          enum:
+            - missing_confirmation
+            - deadline_expired
+            - duplicate_submission
+            - dispute_not_found
+            - paypal_submission_failed
+            - invalid_evidence
+            - paypal_auth_failed
+        details:
+          type: string
+      required:
+        - error
+        - code
+    EvidenceListResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        disputeId:
+          type: string
+        totalFiles:
+          type: integer
+        evidence:
+          type: array
+          items:
+            $ref: "#/components/schemas/EvidenceItem"
+      required:
+        - disputeId
+        - totalFiles
+        - evidence
+    EvidenceUploadRequest:
+      type: object
+      properties:
+        filename:
+          type: string
+        content:
+          type: string
+        contentBase64:
+          type: string
+        mimeType:
+          type: string
+      required:
+        - filename
+    EvidenceDeleteResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        success:
+          type: boolean
+        deletedId:
+          type: string
+        disputeId:
+          type: string
+      required:
+        - success
+        - deletedId
+        - disputeId
+    EvidenceError:
+      type: object
+      additionalProperties: false
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+      required:
+        - error
+        - code
 

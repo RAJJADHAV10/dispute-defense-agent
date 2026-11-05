@@ -11,4 +11,5 @@ export type DisputeAnalysisSource = typeof DisputeAnalysisSource[keyof typeof Di
 
 export const DisputeAnalysisSource = {
   simulated_demo: 'simulated_demo',
+  paypal_sandbox: 'paypal_sandbox',
 } as const;

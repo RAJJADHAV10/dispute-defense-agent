@@ -10,6 +10,9 @@ export type DisputeAnalysisModelContentConfidence = typeof DisputeAnalysisModelC
 
 
 export const DisputeAnalysisModelContentConfidence = {
+  LOW: 'LOW',
+  MEDIUM: 'MEDIUM',
+  HIGH: 'HIGH',
   low: 'low',
   medium: 'medium',
   high: 'high',

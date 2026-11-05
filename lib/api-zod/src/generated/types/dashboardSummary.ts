@@ -5,10 +5,27 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { DashboardSummaryOutcomeBreakdown } from './dashboardSummaryOutcomeBreakdown';
+import type { DashboardSummarySource } from './dashboardSummarySource';
 
 export interface DashboardSummary {
   openDisputes: number;
   moneyAtRisk: number;
   upcomingDeadlines: number;
   casesResolved: number;
+  source?: DashboardSummarySource;
+  sandboxDisputesCount?: number;
+  demoDisputesCount?: number;
+  totalDisputes?: number;
+  moneyRecovered?: number;
+  casesNeedingResponse?: number;
+  casesUnderReview?: number;
+  deadlinesExpired?: number;
+  deadlinesUrgent?: number;
+  deadlinesApproaching?: number;
+  deadlinesAmple?: number;
+  timeSavedHours?: number;
+  submissionsCount?: number;
+  hasData?: boolean;
+  outcomeBreakdown?: DashboardSummaryOutcomeBreakdown;
 }
