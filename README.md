@@ -245,8 +245,11 @@ node artifacts/dispute-defense-agent/test.mjs
 pnpm run typecheck
 
 # Full production build
-PORT=5173 BASE_PATH=/ pnpm run build
+pnpm run build
 ```
+
+### Production Cloud Deployment
+See [DEPLOYMENT.md](DEPLOYMENT.md) for full instructions on deploying to **Render** (single-URL full stack or backend) and **Vercel** (frontend). Both platforms are pre-configured via `render.yaml` and `vercel.json`.
 
 ---
 

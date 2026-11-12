@@ -519,7 +519,8 @@ export interface SubmitEvidenceParams {
   dispute?: Dispute;
 }
 
-const SUBMISSIONS_FILE = path.resolve(process.cwd(), ".submissions-store.json");
+const dataDir = process.env.DATA_DIR || process.cwd();
+const SUBMISSIONS_FILE = path.resolve(dataDir, ".submissions-store.json");
 
 function loadSubmissionsFromFile(): Map<string, DisputeSubmissionResponse> {
   const map = new Map<string, DisputeSubmissionResponse>();

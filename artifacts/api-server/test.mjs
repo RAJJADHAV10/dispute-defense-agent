@@ -19,6 +19,7 @@ async function run() {
     path.join(__dirname, "src/lib/paypal-disputes.test.ts"),
     path.join(__dirname, "src/lib/worth-fighting-engine.test.ts"),
     path.join(__dirname, "src/routes/submission.test.ts"),
+    path.join(__dirname, "src/routes/health.test.ts"),
   ];
 
   await build({
