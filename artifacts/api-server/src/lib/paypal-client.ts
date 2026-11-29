@@ -588,6 +588,14 @@ export async function submitPayPalDisputeEvidence(
     );
   }
 
+  if (!responseNotes || responseNotes.trim().length === 0) {
+    throw new PayPalSubmissionError(
+      "Defense response notes cannot be empty.",
+      "invalid_evidence",
+      400,
+    );
+  }
+
   // 2. Prevent duplicate submissions
   if (submissionStore.has(disputeId)) {
     throw new PayPalSubmissionError(
@@ -628,7 +636,7 @@ export async function submitPayPalDisputeEvidence(
       channel: "demo_mode_recorded",
       submittedAt: new Date(),
       responseNotes,
-      evidenceAttachedCount: params.evidenceIds?.length ?? 1,
+      evidenceAttachedCount: params.evidenceIds?.length ?? 0,
       trackingNumber: params.trackingNumber || null,
       carrierName: params.carrierName || null,
       paypalHttpStatus: null,
@@ -650,7 +658,7 @@ export async function submitPayPalDisputeEvidence(
       channel: "paypal_sandbox_fixture",
       submittedAt: new Date(),
       responseNotes,
-      evidenceAttachedCount: params.evidenceIds?.length ?? 1,
+      evidenceAttachedCount: params.evidenceIds?.length ?? 0,
       trackingNumber: params.trackingNumber || "940011189922334455",
       carrierName: params.carrierName || "USPS",
       paypalHttpStatus: 200,
@@ -740,7 +748,7 @@ export async function submitPayPalDisputeEvidence(
     channel: "paypal_sandbox",
     submittedAt: new Date(),
     responseNotes,
-    evidenceAttachedCount: params.evidenceIds?.length ?? 1,
+    evidenceAttachedCount: params.evidenceIds?.length ?? 0,
     trackingNumber: params.trackingNumber || null,
     carrierName: params.carrierName || null,
     paypalHttpStatus: response.status,

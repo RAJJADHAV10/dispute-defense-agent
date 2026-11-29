@@ -42,7 +42,7 @@ function statusMessage(status: PayPalStatusValue): string {
     case "not_configured":
       return "PayPal Sandbox credentials are missing. The existing demo dataset remains available.";
     case "authentication_failed":
-      return "PayPal Sandbox authentication failed. Check the configured credentials in Replit Secrets.";
+      return "PayPal Sandbox authentication failed. Check the configured PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET environment variables.";
     case "unavailable":
       return "PayPal Sandbox could not be reached. No credentials or tokens were exposed.";
   }
