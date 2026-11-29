@@ -6,6 +6,7 @@ import {
 import { demoActivity } from "../lib/demo-disputes";
 import { listUnifiedDisputes } from "../lib/dispute-resolver";
 import { submissionStore } from "../lib/paypal-client";
+import { analyzedDraftsStore } from "./dispute-analysis";
 
 const router: IRouter = Router();
 
@@ -49,16 +50,38 @@ export async function getDashboardSummaryHandler(req: any, res: any): Promise<vo
   // Money at risk: actual sum of disputed amounts for active open disputes
   const moneyAtRisk = Math.round(openCases.reduce((sum, item) => sum + (Number(item.amount) || 0), 0) * 100) / 100;
 
-  // Money recovered: actual sum of disputed amounts for disputes resolved in merchant favor (e.g. DD-4106)
-  const moneyRecovered = Math.round(resolvedCases.reduce((sum, item) => sum + (Number(item.amount) || 0), 0) * 100) / 100;
+  // Money recovered:
+  // - In "all" or "sandbox" mode, only count genuine PayPal Sandbox resolved disputes (never count simulated recovery as real).
+  // - In "demo" mode, report simulated resolved amount so the demo view reflects its sample dataset.
+  const sandboxResolvedCases = resolvedCases.filter(
+    (item) => item.source === "paypal_sandbox" && !item.isSimulated,
+  );
+  const simulatedResolvedCases = resolvedCases.filter(
+    (item) => item.source !== "paypal_sandbox" || item.isSimulated,
+  );
+  const actualMoneyRecovered =
+    Math.round(sandboxResolvedCases.reduce((sum, item) => sum + (Number(item.amount) || 0), 0) * 100) / 100;
+  const simulatedMoneyRecovered =
+    Math.round(simulatedResolvedCases.reduce((sum, item) => sum + (Number(item.amount) || 0), 0) * 100) / 100;
+  const moneyRecovered = validSource === "demo" ? simulatedMoneyRecovered : actualMoneyRecovered;
 
-  // Real recorded seller defense submissions count
-  const submissionsCount = Array.from(submissionStore.values()).filter((sub) =>
+  // Separate actual PayPal Sandbox submissions from simulated demo recordings
+  const matchingSubmissions = Array.from(submissionStore.values()).filter((sub) =>
     filteredDisputes.some((d) => d.id === sub.disputeId),
+  );
+  const actualSubmissionsCount = matchingSubmissions.filter(
+    (sub) => sub.channel === "paypal_sandbox",
   ).length;
+  const demoSubmissionsCount = matchingSubmissions.filter(
+    (sub) => sub.channel !== "paypal_sandbox",
+  ).length;
+  const submissionsCount = validSource === "demo" ? demoSubmissionsCount : actualSubmissionsCount;
+
+  // Count defense drafts generated for disputes in this view (never counted as submissions)
+  const draftsCount = filteredDisputes.filter((d) => analyzedDraftsStore.has(d.id)).length;
 
   // Time saved estimation: 45 min evidence gathering + 15 min drafting per analyzed case
-  const timeSavedHours = Math.round((filteredDisputes.length * 0.75 + submissionsCount * 0.5) * 10) / 10;
+  const timeSavedHours = Math.round((filteredDisputes.length * 0.75 + matchingSubmissions.length * 0.5) * 10) / 10;
 
   const casesNeedingResponse = openCases.filter((item) => item.status === "needs_response").length;
   const casesUnderReview = openCases.filter((item) => item.status === "under_review").length;
@@ -70,34 +93,40 @@ export async function getDashboardSummaryHandler(req: any, res: any): Promise<vo
     (item) => item.source === "simulated_demo" || item.isSimulated,
   ).length;
 
-  res.json(
-    GetDashboardSummaryResponse.parse({
-      openDisputes: openCases.length,
-      moneyAtRisk,
-      moneyRecovered,
-      upcomingDeadlines: urgentCount + approachingCount,
-      casesResolved: resolvedCases.length,
-      source: validSource,
-      sandboxDisputesCount: sandboxCount,
-      demoDisputesCount: demoCount,
-      totalDisputes: filteredDisputes.length,
-      casesNeedingResponse,
-      casesUnderReview,
-      deadlinesExpired: expiredCount,
-      deadlinesUrgent: urgentCount,
-      deadlinesApproaching: approachingCount,
-      deadlinesAmple: ampleCount,
-      timeSavedHours,
-      submissionsCount,
-      hasData,
-      outcomeBreakdown: {
-        won: resolvedCases.length,
-        lost: 0,
-        underReview: casesUnderReview,
-        pendingResponse: casesNeedingResponse,
-      },
-    }),
-  );
+  const parsed = GetDashboardSummaryResponse.parse({
+    openDisputes: openCases.length,
+    moneyAtRisk,
+    moneyRecovered,
+    upcomingDeadlines: urgentCount + approachingCount,
+    casesResolved: validSource === "demo" ? simulatedResolvedCases.length : sandboxResolvedCases.length,
+    source: validSource,
+    sandboxDisputesCount: sandboxCount,
+    demoDisputesCount: demoCount,
+    totalDisputes: filteredDisputes.length,
+    casesNeedingResponse,
+    casesUnderReview,
+    deadlinesExpired: expiredCount,
+    deadlinesUrgent: urgentCount,
+    deadlinesApproaching: approachingCount,
+    deadlinesAmple: ampleCount,
+    timeSavedHours,
+    submissionsCount,
+    hasData,
+    outcomeBreakdown: {
+      won: validSource === "demo" ? simulatedResolvedCases.length : sandboxResolvedCases.length,
+      lost: 0,
+      underReview: casesUnderReview,
+      pendingResponse: casesNeedingResponse,
+    },
+  });
+
+  res.json({
+    ...parsed,
+    draftsCount,
+    actualSubmissionsCount,
+    demoSubmissionsCount,
+    simulatedMoneyRecovered,
+  });
 }
 
 router.get("/dashboard", getDashboardSummaryHandler);

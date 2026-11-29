@@ -18,6 +18,9 @@ import { evaluateWorthFighting } from "../lib/worth-fighting-engine";
 
 const router: IRouter = Router();
 
+// Tracks dispute IDs that have had an AI/rules defense draft generated this session
+export const analyzedDraftsStore = new Set<string>();
+
 function analysisError(code: string): { error: string; code: string } {
   const errors: Record<string, string> = {
     invalid_request: "This analysis endpoint accepts a valid case ID.",
@@ -143,6 +146,7 @@ export async function analyzeDemoDisputeHandler(
         disclaimer,
         worthFighting: geminiResult.analysis.worthFighting,
       });
+      analyzedDraftsStore.add(dispute.id);
       res.json(result);
       return;
     }
@@ -170,6 +174,7 @@ export async function analyzeDemoDisputeHandler(
       disclaimer,
       worthFighting,
     });
+    analyzedDraftsStore.add(dispute.id);
     res.json(result);
   } catch (error) {
     if (error instanceof GeminiAnalysisError) {

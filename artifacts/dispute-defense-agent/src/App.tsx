@@ -524,31 +524,55 @@ function OverviewPage() {
         )}
       </div>
 
-      <div className="summary-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
+      <div className="summary-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))' }}>
+        <div className="metric" data-testid="metric-total-disputes">
+          <div className="metric-label">Total Disputes</div>
+          <div className="metric-value">{summary.isLoading ? '—' : summaryData?.totalDisputes ?? disputes.length}</div>
+          <div className="metric-foot">
+            {sourceFilter === 'all'
+              ? `${summaryData?.sandboxDisputesCount ?? 0} Sandbox · ${summaryData?.demoDisputesCount ?? 0} Demo`
+              : sourceFilter === 'paypal_sandbox'
+                ? 'Live PayPal Sandbox records'
+                : 'Simulated demonstration cases'}
+          </div>
+        </div>
         <div className="metric" data-testid="metric-money-at-risk">
           <div className="metric-label">Money at Risk</div>
           <div className="metric-value">{summary.isLoading ? '—' : summaryData ? money(summaryData.moneyAtRisk) : '—'}</div>
           <div className="metric-foot">Across {summaryData?.openDisputes ?? 0} active open disputes</div>
         </div>
         <div className="metric" data-testid="metric-money-recovered">
-          <div className="metric-label">Money Recovered</div>
+          <div className="metric-label">{sourceFilter === 'simulated_demo' ? 'Simulated Recovery' : 'PayPal Recovery'}</div>
           <div className="metric-value" style={{ color: '#2e7d32' }}>{summary.isLoading ? '—' : summaryData ? money(summaryData.moneyRecovered ?? 0) : '—'}</div>
-          <div className="metric-foot">{summaryData?.casesResolved ?? 0} resolved in merchant favor</div>
+          <div className="metric-foot">
+            {sourceFilter === 'simulated_demo'
+              ? `${summaryData?.casesResolved ?? 0} simulated resolved case`
+              : `${summaryData?.casesResolved ?? 0} PayPal Sandbox resolved`}
+          </div>
         </div>
         <div className="metric" data-testid="metric-open-disputes">
-          <div className="metric-label">Cases Needing Action</div>
+          <div className="metric-label">Requires Action</div>
           <div className="metric-value">{summary.isLoading ? '—' : summaryData?.casesNeedingResponse ?? summaryData?.openDisputes ?? '—'}</div>
           <div className="metric-foot">{summaryData?.casesUnderReview ?? 0} currently under review</div>
         </div>
         <div className="metric" data-testid="metric-upcoming-deadlines">
-          <div className="metric-label">Urgent Deadlines</div>
-          <div className="metric-value" style={{ color: (summaryData?.deadlinesUrgent ?? 0) > 0 ? '#b71c1c' : undefined }}>{summary.isLoading ? '—' : summaryData?.deadlinesUrgent ?? summaryData?.upcomingDeadlines ?? '—'}</div>
-          <div className="metric-foot">{summaryData?.deadlinesApproaching ?? 0} approaching within 7d</div>
+          <div className="metric-label">Upcoming Deadlines</div>
+          <div className="metric-value" style={{ color: (summaryData?.deadlinesUrgent ?? 0) > 0 ? '#b71c1c' : undefined }}>{summary.isLoading ? '—' : summaryData?.upcomingDeadlines ?? '—'}</div>
+          <div className="metric-foot">{summaryData?.deadlinesUrgent ?? 0} urgent (≤3d) · {summaryData?.deadlinesApproaching ?? 0} soon (≤7d)</div>
+        </div>
+        <div className="metric" data-testid="metric-defense-drafts">
+          <div className="metric-label">Defense Drafts</div>
+          <div className="metric-value">{summary.isLoading ? '—' : (summaryData as { draftsCount?: number } | undefined)?.draftsCount ?? 0}</div>
+          <div className="metric-foot">Generated for review (not submitted)</div>
         </div>
         <div className="metric" data-testid="metric-defense-submissions">
-          <div className="metric-label">Defenses Submitted</div>
+          <div className="metric-label">{sourceFilter === 'simulated_demo' ? 'Demo Submissions' : 'Submitted Defenses'}</div>
           <div className="metric-value">{summary.isLoading ? '—' : summaryData?.submissionsCount ?? 0}</div>
-          <div className="metric-foot">Recorded seller submissions</div>
+          <div className="metric-foot">
+            {sourceFilter === 'simulated_demo'
+              ? 'Locally recorded demo defenses'
+              : 'Verified PayPal Sandbox submissions'}
+          </div>
         </div>
         <div className="metric" data-testid="metric-time-saved">
           <div className="metric-label">Est. Time Saved</div>
@@ -1251,7 +1275,11 @@ function SettingsPage() {
           </div>
           <div className="setting-row">
             <span className="setting-key">Integration Mode</span>
-            <span className="setting-val">Read-Only (Defensive Auditing)</span>
+            <span className="setting-val">Seller-Approved Submission (No Auto-Actions)</span>
+          </div>
+          <div className="setting-row">
+            <span className="setting-key">Application API</span>
+            <span className="setting-val">{healthQuery.isSuccess ? 'Healthy (200 OK)' : healthQuery.isLoading ? 'Checking...' : 'Unavailable'}</span>
           </div>
           <div className="setting-row">
             <span className="setting-key">Status Detail</span>
