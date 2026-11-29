@@ -249,5 +249,37 @@ describe("Structured Evidence & Seller Defense Submission integration tests", ()
       });
       assert.equal(after.json.submissionsCount, 1);
     });
+
+    test("keeps simulated demo recovery and demo submissions separate from actual PayPal metrics in unified view", async () => {
+      await invokeHandler(submitDefenseHandler, {
+        params: { id: "DD-4108" },
+        body: {
+          responseNotes: "Demo submission for separation verification.",
+          sellerConfirmed: true,
+        },
+      });
+
+      const unified = await invokeHandler(getDashboardSummaryHandler, {
+        query: { source: "all" },
+      });
+
+      assert.equal(unified.statusCode, 200);
+      assert.equal(unified.json.moneyRecovered, 0);
+      assert.ok(unified.json.simulatedMoneyRecovered > 0);
+      assert.equal(unified.json.submissionsCount, 0);
+      assert.equal(unified.json.demoSubmissionsCount, 1);
+    });
+
+    test("rejects submission with whitespace-only responseNotes", async () => {
+      const { statusCode, json } = await invokeHandler(submitDefenseHandler, {
+        params: { id: "DD-4108" },
+        body: {
+          responseNotes: "    ",
+          sellerConfirmed: true,
+        },
+      });
+      assert.equal(statusCode, 400);
+      assert.equal(json.code, "invalid_evidence");
+    });
   });
 });
