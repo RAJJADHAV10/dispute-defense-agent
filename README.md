@@ -230,14 +230,17 @@ Visit `http://localhost:5173` in your browser.
 
 The repository includes a comprehensive test suite covering backend API logic, file validation, AI response normalization, and frontend safety workflows.
 
-### Run All Tests (98 Passing Tests)
+### Run All Tests (100 Passing Tests)
 ```bash
-# Backend test suite (80 tests: evidence storage, structured forms, defense submissions, Gemini, Grok, PayPal resolver, Worth Fighting)
+# Backend test suite (82 tests: evidence storage, structured forms, defense submissions, Gemini, Grok, PayPal resolver, Worth Fighting, demo/sandbox separation)
 node artifacts/api-server/test.mjs
 
 # Frontend test suite (18 tests: evidence utils, claim matrix, safety gating, structured badges, submission receipts, Worth Fighting UI)
 node artifacts/dispute-defense-agent/test.mjs
 ```
+
+### Deployment (Vercel + Render)
+See [DEPLOYMENT.md](DEPLOYMENT.md) for production deployment instructions using Vercel (`vercel.json`) for the frontend and Render (`render.yaml`) for the backend API.
 
 ### TypeScript Typecheck & Production Build
 ```bash
